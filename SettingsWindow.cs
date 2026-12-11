@@ -36,6 +36,7 @@ public sealed class SettingsWindow : Window, IDisposable
     private readonly Action requestModernCollapse;
     private readonly Action requestModernClose;
     private readonly Action<SentinelModernIconDrawContext> drawModernPluginIcon;
+    private SentinelWindowOpacity.ForegroundScope classicOpacity;
     private SentinelWindowOpacity Opacity => new(plugin.Configuration.WindowOpacity, value => plugin.Configuration.WindowOpacity = value, plugin.SaveConfiguration);
     private readonly Action drawModernLauncherControl;
     private readonly Action drawModernButtonSizeControl;
@@ -129,6 +130,7 @@ public sealed class SettingsWindow : Window, IDisposable
         {
             Flags = classicWindowFlags;
             classicStyle = SentinelStyleScope.PushWindow(scale);
+            classicOpacity = SentinelWindowOpacity.PushForeground(plugin.Configuration.WindowOpacity);
             SizeConstraints = new WindowSizeConstraints
             {
                 MinimumSize = ClassicMinimumWindowSize,
@@ -151,6 +153,8 @@ public sealed class SettingsWindow : Window, IDisposable
 
     public override void PostDraw()
     {
+        classicOpacity.Dispose();
+        classicOpacity = default;
         modernStyle.Pop();
         classicStyle?.Dispose();
         classicStyle = null;
@@ -735,7 +739,7 @@ public sealed class SettingsWindow : Window, IDisposable
             var size = ImGui.CalcTextSize(glyph);
             drawList.AddText(
                 minimum + (((maximum - minimum) - size) * 0.5f),
-                ImGui.ColorConvertFloat4ToU32(colour),
+                ImGui.GetColorU32(colour),
                 glyph);
         }
         finally

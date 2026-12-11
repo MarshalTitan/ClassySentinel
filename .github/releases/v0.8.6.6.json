@@ -1,0 +1,4 @@
+{
+  "version": "0.8.6.6",
+  "reason": "Fades main-window controls and dropdowns at half the background rate."
+}
