@@ -63,7 +63,8 @@ public sealed class SettingsWindow : Window, IDisposable
         drawModernActionDock = DrawModernActionDock;
         requestModernCollapse = RequestModernCollapse;
         requestModernClose = RequestModernClose;
-        var crest = new SentinelPluginCrest(Plugin.TextureProvider, Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location)!, "assets", "icon.png"));
+        var pluginDirectory = Plugin.PluginInterface.AssemblyLocation?.DirectoryName;
+        var crest = new SentinelPluginCrest(Plugin.TextureProvider, pluginDirectory is null ? string.Empty : Path.Combine(pluginDirectory, "assets", "icon.png"));
         drawModernPluginIcon = context => crest.Draw(context, DrawModernPluginIcon);
         drawModernLauncherControl = DrawModernLauncherControl;
         drawModernButtonSizeControl = DrawModernButtonSizeControl;
