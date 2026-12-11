@@ -36,6 +36,7 @@ public sealed class SettingsWindow : Window, IDisposable
     private readonly Action requestModernCollapse;
     private readonly Action requestModernClose;
     private readonly Action<SentinelModernIconDrawContext> drawModernPluginIcon;
+    private SentinelWindowOpacity Opacity => new(plugin.Configuration.WindowOpacity, value => plugin.Configuration.WindowOpacity = value, plugin.SaveConfiguration);
     private readonly Action drawModernLauncherControl;
     private readonly Action drawModernButtonSizeControl;
     private readonly Action drawModernPanelScaleControl;
@@ -62,7 +63,8 @@ public sealed class SettingsWindow : Window, IDisposable
         drawModernActionDock = DrawModernActionDock;
         requestModernCollapse = RequestModernCollapse;
         requestModernClose = RequestModernClose;
-        drawModernPluginIcon = DrawModernPluginIcon;
+        var crest = new SentinelPluginCrest(Plugin.TextureProvider, Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location)!, "assets", "icon.png"));
+        drawModernPluginIcon = context => crest.Draw(context, DrawModernPluginIcon);
         drawModernLauncherControl = DrawModernLauncherControl;
         drawModernButtonSizeControl = DrawModernButtonSizeControl;
         drawModernPanelScaleControl = DrawModernPanelScaleControl;
@@ -102,11 +104,12 @@ public sealed class SettingsWindow : Window, IDisposable
             SizeCondition = ImGuiCond.FirstUseEver;
         }
 
+        SentinelWindowOpacity.Prepare(plugin.Configuration.WindowOpacity, modernThemeActive);
         if (modernThemeActive)
         {
             Flags = SentinelModernWindowChrome.UseCustomHeader(classicWindowFlags);
             modernStyle.PushAppShell(scale);
-            var headerHeight = SentinelModernAppLayoutOptions.Default.HeaderHeight;
+            var headerHeight = SentinelModernAppLayoutOptions.Compact.HeaderHeight;
             SizeConstraints = new WindowSizeConstraints
             {
                 MinimumSize = new Vector2(
@@ -184,6 +187,7 @@ public sealed class SettingsWindow : Window, IDisposable
 
     private void DrawClassic(ref bool changed)
     {
+        Opacity.DrawClassic(ImGuiHelpers.GlobalScale);
         ImGui.Text("Theme");
         ImGui.SameLine();
         ImGui.TextDisabled("Classic");
@@ -211,6 +215,9 @@ public sealed class SettingsWindow : Window, IDisposable
             GetModernPageId(themeState.SelectedPage))
         {
             DrawPluginIcon = drawModernPluginIcon,
+            WindowOpacity = Opacity,
+            CanvasOpacity = SentinelWindowOpacity.Normalize(plugin.Configuration.WindowOpacity),
+            Layout = SentinelModernAppLayoutOptions.Compact,
             ContextLabel = GetModernPageLabel(themeState.SelectedPage),
             Status = new SentinelModernStatusPillOptions(
                 panelVisible ? "LAUNCHER OPEN" : "READY",
@@ -667,7 +674,7 @@ public sealed class SettingsWindow : Window, IDisposable
                 MathF.Max(ClassicMinimumWindowSize.Y, logicalFrameSize.Y);
             pendingModernSize = new Vector2(
                 currentWidth,
-                SentinelModernAppLayoutOptions.Default.HeaderHeight);
+                SentinelModernAppLayoutOptions.Compact.HeaderHeight);
         }
 
         plugin.Configuration.ModernWindowCollapsed =

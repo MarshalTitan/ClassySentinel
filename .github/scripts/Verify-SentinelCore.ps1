@@ -1,15 +1,15 @@
 param(
-    [string]$ExpectedCommit = '0d59460cc592f1589600e11e4e9e04478667b629',
-    [string]$ExpectedTag = 'v0.4.1.3',
-    [string]$ExpectedPackageVersion = '0.4.1.3',
-    [string]$ExpectedUiPackageHash = 'e24369d5736eb3c10939de6c1e3f7565c06b34943a98dce4df9ec84a9662189c'
+    [string]$ExpectedCommit = '2d2ab5eba33542946fd315369ddde90f478c93ec',
+    [string]$ExpectedTag = 'v0.4.1.6',
+    [string]$ExpectedPackageVersion = '0.4.1.6',
+    [string]$ExpectedUiPackageHash = '60a583c13300c158221203a52de9ba2d9c2201016b4bb1ad164062ffe13e4812'
 )
 
 $ErrorActionPreference = 'Stop'
 & (Join-Path $PSScriptRoot 'Prepare-NavigationCore.ps1')
 $expectedSource = ".packages/SentinelCore/$ExpectedTag"
-$expectedUiContentHash = 'MX3hT+wWTH7iBU4RPl8SEzoyIUuH9Gn6EZ80pb4qYa2LtXMC9dfPqS6wSAbLQJbrt7811TuHzZpp+98l6DJlVg=='
-$expectedCoreContentHash = 'bZVNaPeyIgB1pjoINesYvoHVttCNH6nxXN0qheOzivXZNRLpOuNGNEG5jWMjuFFkuB9ttdZrZTbGrG5097G/3A=='
+$expectedUiContentHash = 'X+LjMlJX+izn6sXYTfHNggrqnmX5HYgHx3THvv0JraQ1QBsFcL6PriWUXd9yC30CxcR3P4TnNQRpK5Q+LGPWUw=='
+$expectedCoreContentHash = 'a0HJ5YB0zQENmiVW63TEWhCCsNoHAxOCjHfRB6dXU0iU8dPCckJqlS3GRCfKZRQqMHluuz03CtP9nLEcwR4ppw=='
 
 [xml]$nuget = Get-Content -LiteralPath 'NuGet.Config' -Raw
 $source = @($nuget.configuration.packageSources.add) |
@@ -23,7 +23,7 @@ if ($null -eq $source -or [string]$source.value -ne $expectedSource) {
 $reference = @($project.Project.ItemGroup.PackageReference) |
     Where-Object Include -eq 'MarshalTitan.SentinelCore.UI' |
     Select-Object -First 1
-if ($null -eq $reference -or [string]$reference.Version -ne $ExpectedPackageVersion) {
+if ($null -eq $reference -or [string]$reference.Version -ne "[$ExpectedPackageVersion]") {
     throw "MarshalTitan.SentinelCore.UI must be pinned to '$ExpectedPackageVersion'."
 }
 
@@ -31,15 +31,15 @@ $lock = Get-Content -LiteralPath 'packages.lock.json' -Raw | ConvertFrom-Json
 $dependencies = $lock.dependencies.'net10.0-windows7.0'
 $uiLock = $dependencies.'MarshalTitan.SentinelCore.UI'
 $coreLock = $dependencies.'MarshalTitan.SentinelCore'
-if ($uiLock.requested -ne "[$ExpectedPackageVersion, )" `
+if ($uiLock.requested -ne "[$ExpectedPackageVersion, $ExpectedPackageVersion]" `
     -or $uiLock.resolved -ne $ExpectedPackageVersion `
     -or $uiLock.dependencies.'MarshalTitan.SentinelCore' -ne $ExpectedPackageVersion `
     -or $uiLock.contentHash -ne $expectedUiContentHash) {
-    throw 'The Sentinel Core UI lock entry does not match the exact 0.4.1.3 package.'
+    throw 'The Sentinel Core UI lock entry does not match the exact 0.4.1.6 package.'
 }
 if ($coreLock.resolved -ne $ExpectedPackageVersion `
     -or $coreLock.contentHash -ne $expectedCoreContentHash) {
-    throw 'The transitive Sentinel Core lock entry does not match the exact 0.4.1.3 package.'
+    throw 'The transitive Sentinel Core lock entry does not match the exact 0.4.1.6 package.'
 }
 
 $vendoredPackagePath = Join-Path $expectedSource "MarshalTitan.SentinelCore.UI.$ExpectedPackageVersion.nupkg"
