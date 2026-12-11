@@ -9,6 +9,8 @@ public sealed class Configuration : IPluginConfiguration
 
     // Persisted as an integer so an invalid or future value can be normalized
     // safely without preventing the rest of the configuration from loading.
+    public float WindowOpacity { get; set; } = 1f;
+
     public int Theme { get; set; } = ThemeMigrationPolicy.Classic;
 
     // Sentinel Modern uses an in-theme compact header instead of ImGui's
