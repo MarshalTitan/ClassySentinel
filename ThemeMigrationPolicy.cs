@@ -5,6 +5,7 @@ public static class ThemeMigrationPolicy
     public const int CurrentConfigurationVersion = 5;
     public const int Classic = 0;
     public const int Modern = 1;
+    public const int Obsidian = 2;
 
     public static bool Apply(ref int configurationVersion, ref int theme)
     {
@@ -15,12 +16,12 @@ public static class ThemeMigrationPolicy
 
         if (configurationVersion == 4)
         {
-            theme = theme is Classic or Modern ? theme : Classic;
+            theme = theme is Classic or Modern or Obsidian ? theme : Classic;
             configurationVersion = CurrentConfigurationVersion;
             return true;
         }
 
-        var normalizedTheme = theme is Classic or Modern ? theme : Classic;
+        var normalizedTheme = theme is Classic or Modern or Obsidian ? theme : Classic;
         if (theme == normalizedTheme)
             return false;
 

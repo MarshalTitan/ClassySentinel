@@ -27,6 +27,19 @@ public sealed class SettingsWindow : Window, IDisposable
     ];
 
     private readonly Plugin plugin;
+    private static readonly ObsidianPage[] ObsidianPages =
+    [
+        new((int)SettingsPage.General, "General", ObsidianIcon.Gear),
+        new((int)SettingsPage.Appearance, "Appearance", ObsidianIcon.Brush),
+        new((int)SettingsPage.Gearsets, "Gear sets", ObsidianIcon.Layers),
+    ];
+
+    private readonly Action<int> selectObsidianPage;
+    private readonly Action<ObsidianCanvas> drawObsidianPage;
+    private readonly Action saveDesign;
+    private bool obsidianActive;
+    private ObsidianStyle.Scope obsidianStyle;
+    private float ControlScale => obsidianActive ? ObsidianStyle.Scale : ImGuiHelpers.GlobalScale;
     private readonly SentinelThemeState<SettingsPage> themeState;
     private readonly SentinelModernStyleScope modernStyle = new();
     private readonly SentinelModernAppShellState modernShellState = new();
@@ -59,6 +72,9 @@ public sealed class SettingsWindow : Window, IDisposable
         themeState = new SentinelThemeState<SettingsPage>(
             SettingsPage.General,
             SentinelThemeState<SettingsPage>.NormalizeTheme(plugin.Configuration.Theme));
+        selectObsidianPage = id => themeState.SelectPage((SettingsPage)id);
+        drawObsidianPage = DrawObsidianPage;
+        saveDesign = plugin.SaveConfiguration;
         selectModernPage = SelectModernPage;
         drawModernPage = DrawModernPage;
         drawModernActionDock = DrawModernActionDock;
@@ -86,7 +102,10 @@ public sealed class SettingsWindow : Window, IDisposable
         classicStyle?.Dispose();
         classicStyle = null;
         modernStyle.Pop();
+        obsidianStyle.Dispose();
+        obsidianStyle = default;
         modernThemeActive = themeState.IsModern;
+        obsidianActive = themeState.Theme == SentinelThemeKind.Obsidian;
         if (expandOnNextDraw)
         {
             ImGui.SetNextWindowCollapsed(false, ImGuiCond.Always);
@@ -94,6 +113,9 @@ public sealed class SettingsWindow : Window, IDisposable
         }
 
         var scale = ImGuiHelpers.GlobalScale;
+        var availableHeight = obsidianActive
+            ? MathF.Max(320f, (ImGui.GetMainViewport().WorkSize.Y - 20f) / scale)
+            : float.MaxValue;
         if (pendingModernSize is { } requestedSize)
         {
             Size = requestedSize;
@@ -102,7 +124,7 @@ public sealed class SettingsWindow : Window, IDisposable
         }
         else
         {
-            Size = new Vector2(900f, 720f);
+            Size = new Vector2(900f, MathF.Min(720f, availableHeight));
             SizeCondition = ImGuiCond.FirstUseEver;
         }
 
@@ -110,7 +132,12 @@ public sealed class SettingsWindow : Window, IDisposable
         if (modernThemeActive)
         {
             Flags = SentinelModernWindowChrome.UseCustomHeader(classicWindowFlags);
-            modernStyle.PushAppShell(scale);
+            if (obsidianActive)
+            {
+                Flags |= ImGuiWindowFlags.NoBackground;
+                obsidianStyle = ObsidianStyle.Push(plugin.Configuration.Design, plugin.Fonts);
+            }
+            modernStyle.PushAppShell(ControlScale);
             var headerHeight = SentinelModernAppLayoutOptions.Compact.HeaderHeight;
             SizeConstraints = new WindowSizeConstraints
             {
@@ -118,7 +145,7 @@ public sealed class SettingsWindow : Window, IDisposable
                     ClassicMinimumWindowSize.X,
                     plugin.Configuration.ModernWindowCollapsed
                         ? headerHeight
-                        : ClassicMinimumWindowSize.Y),
+                        : MathF.Min(availableHeight, ClassicMinimumWindowSize.Y)),
                 MaximumSize = new Vector2(
                     float.MaxValue,
                     plugin.Configuration.ModernWindowCollapsed
@@ -156,6 +183,8 @@ public sealed class SettingsWindow : Window, IDisposable
         classicOpacity.Dispose();
         classicOpacity = default;
         modernStyle.Pop();
+        obsidianStyle.Dispose();
+        obsidianStyle = default;
         classicStyle?.Dispose();
         classicStyle = null;
     }
@@ -184,6 +213,8 @@ public sealed class SettingsWindow : Window, IDisposable
             return;
 
         modernStyle.Dispose();
+        obsidianStyle.Dispose();
+        obsidianStyle = default;
         modernShellState.Dispose();
         classicStyle?.Dispose();
         classicStyle = null;
@@ -193,12 +224,7 @@ public sealed class SettingsWindow : Window, IDisposable
     private void DrawClassic(ref bool changed)
     {
         Opacity.DrawClassic(ImGuiHelpers.GlobalScale);
-        ImGui.Text("Theme");
-        ImGui.SameLine();
-        ImGui.TextDisabled("Classic");
-        ImGui.SameLine();
-        if (ImGui.SmallButton("Use Sentinel Modern"))
-            SelectTheme(SentinelThemeKind.Modern);
+        DrawThemeSelector();
 
         ImGui.Spacing();
         DrawLauncherControl();
@@ -214,6 +240,19 @@ public sealed class SettingsWindow : Window, IDisposable
         modernChanged = false;
         modernFrameWindowSize = ImGui.GetWindowSize();
         var panelVisible = plugin.ManualPanelOpen || plugin.Controller.IsActive;
+        if (obsidianActive)
+        {
+            var config = plugin.Configuration;
+            var status = panelVisible ? "Launcher open" : "Launcher hidden";
+            var signal = new ObsidianSignal(status, panelVisible ? Obsidian.Mint : Obsidian.Silver);
+            modernShellState.Motion.BeginFrame(ImGui.GetIO().DeltaTime,
+                config.Design.ReducedMotion || Plugin.PluginInterface.UiBuilder.ShouldUseReducedMotion);
+            ObsidianWindow.Draw("Classy Sentinel", ImGuiHelpers.GlobalScale, config.Design, Opacity,
+                config.ModernWindowCollapsed, requestModernCollapse, requestModernClose, status, ObsidianPages,
+                (int)themeState.SelectedPage, selectObsidianPage, [signal], drawObsidianPage);
+            return modernChanged;
+        }
+
         var options = new SentinelModernAppShellOptions(
             "ClassySentinel.Modern2",
             "Classy Sentinel",
@@ -249,12 +288,86 @@ public sealed class SettingsWindow : Window, IDisposable
         return modernChanged;
     }
 
+    private void DrawObsidianPage(ObsidianCanvas canvas)
+    {
+        canvas.Text(GetModernPageLabel(themeState.SelectedPage), 5, 42, 35, canvas.Width - 10, bold: true);
+        if (themeState.SelectedPage == SettingsPage.General)
+        {
+            DrawObsidianGeneral(canvas);
+            return;
+        }
+        canvas.Cursor(0, 86);
+        ImGui.PushTextWrapPos();
+        try { DrawModernPage(); }
+        finally { ImGui.PopTextWrapPos(); }
+    }
+
+    private void DrawObsidianGeneral(ObsidianCanvas page)
+    {
+        var config = plugin.Configuration;
+        var visible = plugin.ManualPanelOpen || plugin.Controller.IsActive;
+        var launcher = page.At(0, 85, page.Width, 157);
+        launcher.Card("Quick launcher", ObsidianIcon.Rocket);
+        launcher.Text(visible ? "Launcher open" : "Launcher hidden", 24, 93, 24, launcher.Width - 270, bold: true);
+        launcher.Text("Your saved position stays the same.", 24, 128, 20, launcher.Width - 270, Obsidian.Silver);
+        if (launcher.Button("launcher", visible ? "Close launcher" : "Open launcher",
+                launcher.Width - 225, 86, 201, 49, visible ? ObsidianIcon.Close : ObsidianIcon.Grid, Obsidian.Mint))
+            plugin.SetManualPanelOpen(!visible);
+
+        const float height = 310;
+        var wide = page.Width >= 900;
+        var width = wide ? (page.Width - 18) / 2 : page.Width;
+        var controls = page.At(0, 260, width, height);
+        controls.Card("Controller", ObsidianIcon.Tune);
+        Guide(controls, 0, "R3", "Open or cancel the launcher");
+        Guide(controls, 1, "D-pad", "Navigate visible gear sets");
+        Guide(controls, 2, "X / Cross", "Equip the selected gear set and exit");
+        Guide(controls, 3, "Circle", "Cancel");
+
+        var panel = page.At(wide ? width + 18 : 0, wide ? 260 : 278 + height, width, height);
+        panel.Card("Panel settings", ObsidianIcon.Brush, link: true);
+        if (panel.Hit("panel", 12, 4, width - 24, 53))
+            themeState.SelectPage(SettingsPage.Appearance);
+        Setting(panel, 0, "Position", config.Locked ? "Locked" : "Unlocked");
+        Setting(panel, 1, "Panel scale", $"{config.PanelScale:P0}");
+        Setting(panel, 2, "Buttons per row", config.ButtonsPerRow.ToString());
+        panel.Text("Visible gear sets", 24, 276, 22, panel.Width - 90);
+        panel.Icon(ObsidianIcon.Right, panel.Width - 31, 276, 22, Obsidian.Mint);
+        if (panel.Hit("gearsets", 12, 248, width - 24, 55))
+            themeState.SelectPage(SettingsPage.Gearsets);
+        panel.Finish();
+    }
+
+    private static void Guide(ObsidianCanvas card, int index, string key, string description)
+    {
+        var y = 93 + index * 61;
+        if (index > 0)
+            card.Line(22, y - 31, card.Width - 22, y - 31);
+        card.Pill(key, 22, y - 18, 112, 36, Obsidian.Mint);
+        card.Text(description, 156, y, 21, card.Width - 174);
+    }
+
+    private static void Setting(ObsidianCanvas card, int index, string label, string value)
+    {
+        var y = 93 + index * 61;
+        card.Text(label, 24, y, 22, card.Width - 202);
+        card.Text(value, card.Width - 174, y, 21, 150, Obsidian.Silver, align: 1);
+        card.Line(22, y + 30, card.Width - 22, y + 30);
+    }
+
+    private void DrawThemeSelector()
+    {
+        var theme = (int)themeState.Theme;
+        if (ObsidianStyle.SelectTheme(ref theme))
+            SelectTheme((SentinelThemeKind)theme);
+    }
+
     private void DrawModernPage()
     {
         if (plugin.Configuration.ModernWindowCollapsed)
             return;
 
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = ControlScale;
         switch (themeState.SelectedPage)
         {
             case SettingsPage.General:
@@ -376,7 +489,28 @@ public sealed class SettingsWindow : Window, IDisposable
 
     private void DrawModernPositionAndAppearance(ref bool changed)
     {
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = ControlScale;
+        SentinelModernUi.SectionHeader("Configuration window");
+        DrawThemeSelector();
+        if (obsidianActive)
+        {
+            var design = plugin.Configuration.Design;
+            design.DrawTextSize(saveDesign);
+            var icons = design.IconRail;
+            if (DrawBoolean("rail", "Icons only in sidebar", ref icons, modern: true))
+            {
+                design.IconRail = icons;
+                changed = true;
+            }
+
+            var motion = design.ReducedMotion;
+            if (DrawBoolean("motion", "Reduced motion", ref motion, modern: true))
+            {
+                design.ReducedMotion = motion;
+                changed = true;
+            }
+        }
+
         SentinelModernUi.SectionHeader("Panel");
 
         var locked = plugin.Configuration.Locked;
@@ -622,7 +756,7 @@ public sealed class SettingsWindow : Window, IDisposable
                 label,
                 ref value,
                 modernShellState.Motion,
-                ImGuiHelpers.GlobalScale)
+                ControlScale)
             : ImGui.Checkbox($"{label}##{id}", ref value);
 
     private static void DrawSection(string title, bool modern)
@@ -713,7 +847,7 @@ public sealed class SettingsWindow : Window, IDisposable
             context.DrawList,
             context.Minimum,
             context.Maximum,
-            SentinelModernPalette.Text);
+            SentinelThemePalette.Text);
 
     private static void DrawModernNavigationIcon(
         FontAwesomeIcon icon,

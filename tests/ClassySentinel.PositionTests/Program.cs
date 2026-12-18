@@ -70,7 +70,20 @@ var tests = new (string Name, Action Run)[]
         expectedChanged: false,
         expectedVersion: 5,
         expectedTheme: ThemeMigrationPolicy.Modern)),
-    ("persists the Modern compact-header state and restore size", AssertModernWindowStatePersists),
+    ("persists the Modern compact-header state and restore size", () => AssertModernWindowStatePersists(ThemeMigrationPolicy.Modern)),
+    ("persists the Obsidian compact header and restore size", () => AssertModernWindowStatePersists(ThemeMigrationPolicy.Obsidian)),
+    ("new installs use Obsidian while older files retain Classic", () =>
+    {
+        if (Configuration.CreateNew().Theme != ThemeMigrationPolicy.Obsidian ||
+            new Configuration().Theme != ThemeMigrationPolicy.Classic)
+            throw new InvalidOperationException("Theme defaults do not distinguish old configurations.");
+    }),
+    ("preserves Obsidian on reload", () => AssertThemeMigration(
+        initialVersion: 5,
+        initialTheme: ThemeMigrationPolicy.Obsidian,
+        expectedChanged: false,
+        expectedVersion: 5,
+        expectedTheme: ThemeMigrationPolicy.Obsidian)),
     ("normalizes an invalid theme to Classic", () => AssertThemeMigration(
         initialVersion: 5,
         initialTheme: 99,
@@ -117,11 +130,11 @@ static void AssertThemeMigration(
     }
 }
 
-static void AssertModernWindowStatePersists()
+static void AssertModernWindowStatePersists(int theme)
 {
     var configuration = new Configuration
     {
-        Theme = ThemeMigrationPolicy.Modern,
+        Theme = theme,
         ModernWindowCollapsed = true,
         ModernExpandedWidth = 930f,
         ModernExpandedHeight = 740f,
@@ -130,7 +143,7 @@ static void AssertModernWindowStatePersists()
     var json = JsonSerializer.Serialize(configuration);
     var reloaded = JsonSerializer.Deserialize<Configuration>(json)
                    ?? throw new InvalidOperationException("Modern window state did not deserialize.");
-    if (!reloaded.ModernWindowCollapsed
+    if (reloaded.Theme != theme || !reloaded.ModernWindowCollapsed
         || reloaded.ModernExpandedWidth != 930f
         || reloaded.ModernExpandedHeight != 740f)
     {

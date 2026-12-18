@@ -1,9 +1,9 @@
-# Navigation polish - 0.8.6.3
+# Classy Sentinel 0.8.7.0
 
-Mouse activation now clears rounded focus/hover decoration after pointer exit; keyboard/controller focus keeps its visible cue. Native focus and button callbacks are unchanged.
+New installations start in Modern 3 Obsidian. Existing users keep their theme, gear sets, visibility choices and launcher position. Switch between Classic, Modern 2 and Obsidian from Appearance or the Classic theme selector.
 
-Uses compatible SentinelCore UI 0.4.1.3, source `0d59460cc592f1589600e11e4e9e04478667b629`. Existing Modern sidebar icons have borderless idle states, persistent rounded selection, soft animated hover highlights and padded translucent tooltip bubbles. Custom minimize/restore controls use drawn down/up chevrons; close uses a more visible X. Native hit areas, keyboard/controller focus, window dragging, saved placement and callbacks remain intact. Headers follow the selected page. Classic and plugin functionality are preserved.
+The General page includes quick launcher controls, controller instructions and shortcuts to Appearance and Gear sets. In Obsidian, adjust text size, sidebar labels and reduced motion on Appearance.
 
-The compact gear-set launcher is intentionally unchanged; a sidebar is not appropriate there. Navigation and header polish applies to the existing configuration shell.
+The compact launcher uses graphite tiles and emerald highlights. Job groups retain their role cues. Panel scale, lock, click-through, controller capture and exact gear-set selection remain independent.
 
-Dependency packages are restored from the immutable release and SHA-256 checked before locked restore. Locks record the release SHA-512 values. Automated builds/native UI/persistence checks are recorded in the coordinated Sentinel report. Actual FFXIV visual acceptance remains separate from native renderer checks.
+This version uses SentinelCore 0.5.1.1 and works without Sentinel Hub.

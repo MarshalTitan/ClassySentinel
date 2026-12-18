@@ -3,7 +3,7 @@ using Dalamud.Configuration;
 namespace ClassySentinel;
 
 [Serializable]
-public sealed class Configuration : IPluginConfiguration
+public sealed partial class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = ThemeMigrationPolicy.CurrentConfigurationVersion;
 
@@ -12,6 +12,9 @@ public sealed class Configuration : IPluginConfiguration
     public float WindowOpacity { get; set; } = 1f;
 
     public int Theme { get; set; } = ThemeMigrationPolicy.Classic;
+
+    // Files without a saved theme keep the legacy migration default.
+    public static Configuration CreateNew() => new() { Theme = ThemeMigrationPolicy.Obsidian };
 
     // Sentinel Modern uses an in-theme compact header instead of ImGui's
     // native collapsed title bar. Preserve both the state and restore size.

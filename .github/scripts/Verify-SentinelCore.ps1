@@ -1,15 +1,15 @@
 param(
-    [string]$ExpectedCommit = '46e2ec37d790e8c3ccb180b23e44464214fdbec2',
-    [string]$ExpectedTag = 'v0.4.1.8',
-    [string]$ExpectedPackageVersion = '0.4.1.8',
-    [string]$ExpectedUiPackageHash = '35c98b494da559cf556ecbdcdad9da58e3dc1334c5fa96bfa8c9c19edda93f23'
+    [string]$ExpectedCommit = '0900fafbf2caef3ed7ea4178ae0ca53d4258c299',
+    [string]$ExpectedTag = 'v0.5.1.1',
+    [string]$ExpectedPackageVersion = '0.5.1.1',
+    [string]$ExpectedUiPackageHash = '9fb097db5cfb4798997a01796ca6fa11e1374a644c31bfb79a9fbb53ef8b48d5'
 )
 
 $ErrorActionPreference = 'Stop'
 & (Join-Path $PSScriptRoot 'Prepare-NavigationCore.ps1')
 $expectedSource = ".packages/SentinelCore/$ExpectedTag"
-$expectedUiContentHash = 'o+Z4ZnLtXMO+lUhUomOn7YVmJfryvb7i6iYrAteDDVQckjHuEuwD/m7PXsnu3ZWMU7U3ZE5R709pTAAUkIeuUQ=='
-$expectedCoreContentHash = '3xxcLmRDO1Yxg3GMLWOhXECDHQl8Bnb3cadt5eXZU9qmf+83XP7ucKXEhM6LgKk75gudmKi55t/o6c6UyeZKhQ=='
+$expectedUiContentHash = 'ThuMG6iI0I1HC+oDJHmtJ0XumalmYbsVs0Ow5OUiJGgZx+m1eAr10Gs0UvQ9s5v2aOVi4RlBqIJ/+dsL78oQcg=='
+$expectedCoreContentHash = '1yPmYe894YvJAmgVWjqwzUQN4eqBq/u+o7O1fZe3CF9EpERcM03LE0WUwKrU2YQHXxVcDeCi15qNyJ1fHCCp+A=='
 
 [xml]$nuget = Get-Content -LiteralPath 'NuGet.Config' -Raw
 $source = @($nuget.configuration.packageSources.add) |
@@ -35,11 +35,11 @@ if ($uiLock.requested -ne "[$ExpectedPackageVersion, $ExpectedPackageVersion]" `
     -or $uiLock.resolved -ne $ExpectedPackageVersion `
     -or $uiLock.dependencies.'MarshalTitan.SentinelCore' -ne $ExpectedPackageVersion `
     -or $uiLock.contentHash -ne $expectedUiContentHash) {
-    throw 'The Sentinel Core UI lock entry does not match the exact 0.4.1.8 package.'
+    throw 'The Sentinel Core UI lock entry does not match the exact 0.5.1.1 package.'
 }
 if ($coreLock.resolved -ne $ExpectedPackageVersion `
     -or $coreLock.contentHash -ne $expectedCoreContentHash) {
-    throw 'The transitive Sentinel Core lock entry does not match the exact 0.4.1.8 package.'
+    throw 'The transitive Sentinel Core lock entry does not match the exact 0.5.1.1 package.'
 }
 
 $vendoredPackagePath = Join-Path $expectedSource "MarshalTitan.SentinelCore.UI.$ExpectedPackageVersion.nupkg"

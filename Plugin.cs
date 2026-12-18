@@ -4,6 +4,7 @@ using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
+using SentinelCore.UI;
 
 namespace ClassySentinel;
 
@@ -30,7 +31,9 @@ public sealed class Plugin : IDalamudPlugin
 
     public Plugin()
     {
-        Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        Configuration = PluginInterface.GetPluginConfig() as Configuration ?? Configuration.CreateNew();
+        Configuration.Design ??= new();
+        Fonts = new ObsidianFonts(PluginInterface);
         Gearsets = new GearsetService(DataManager, PlayerState, ChatGui, Log, Configuration);
         Controller = new ControllerNavigation(this, GameInteropProvider);
         mainPanel = new UnifiedPanelWindow(this);
@@ -56,6 +59,8 @@ public sealed class Plugin : IDalamudPlugin
 
     public Configuration Configuration { get; }
 
+    internal ObsidianFonts Fonts { get; }
+
     public GearsetService Gearsets { get; }
 
     public ControllerNavigation Controller { get; }
@@ -73,6 +78,7 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.RemoveHandler(ShortCommandName);
         windowSystem.RemoveAllWindows();
         settingsWindow.Dispose();
+        Fonts.Dispose();
 
         if (configurationDirty)
             PluginInterface.SavePluginConfig(Configuration);

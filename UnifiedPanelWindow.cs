@@ -13,6 +13,8 @@ public sealed class UnifiedPanelWindow : Window
 
     private readonly Plugin plugin;
     private readonly SentinelModernStyleScope modernStyle = new();
+    private ObsidianStyle.Scope obsidianStyle;
+    private bool legacyFontScale;
     private SentinelStyleScope? classicStyle;
     private bool forcePositionOnce = true;
 
@@ -59,6 +61,8 @@ public sealed class UnifiedPanelWindow : Window
         }
 
         var scale = GetScale();
+        if (IsObsidian)
+            obsidianStyle = ObsidianStyle.Push(plugin.Configuration.Design, plugin.Fonts, PanelScale);
         if (IsModern)
             modernStyle.Push(scale);
         else
@@ -67,7 +71,11 @@ public sealed class UnifiedPanelWindow : Window
 
     public override void Draw()
     {
-        ImGui.SetWindowFontScale(Math.Clamp(plugin.Configuration.PanelScale, 0.6f, 1.6f));
+        // ImGui retains a per-window font multiplier. Reset it when switching
+        // from Classic/Modern 2 since Obsidian selects the physical size in the atlas.
+        if (!IsObsidian || legacyFontScale)
+            ImGui.SetWindowFontScale(IsObsidian ? 1f : PanelScale);
+        legacyFontScale = !IsObsidian;
         DrawPanelHeader();
 
         var firstCategory = true;
@@ -120,6 +128,8 @@ public sealed class UnifiedPanelWindow : Window
         }
 
         modernStyle.Pop();
+        obsidianStyle.Dispose();
+        obsidianStyle = default;
         classicStyle?.Dispose();
         classicStyle = null;
     }
@@ -391,28 +401,30 @@ public sealed class UnifiedPanelWindow : Window
         plugin.RememberPanelPosition(position);
     }
 
-    private float GetScale()
-        => ImGuiHelpers.GlobalScale * Math.Clamp(plugin.Configuration.PanelScale, 0.6f, 1.6f);
+    private float PanelScale => Math.Clamp(plugin.Configuration.PanelScale, 0.6f, 1.6f);
 
-    private bool IsModern
-        => plugin.Configuration.Theme == (int)SentinelThemeKind.Modern;
+    private float GetScale() => ImGuiHelpers.GlobalScale * PanelScale;
+
+    private bool IsObsidian => plugin.Configuration.Theme == (int)SentinelThemeKind.Obsidian;
+
+    private bool IsModern => IsObsidian || plugin.Configuration.Theme == (int)SentinelThemeKind.Modern;
 
     private Vector4 ThemePanelBackground
-        => IsModern ? SentinelModernPalette.Canvas : SentinelPalette.WindowBackground;
+        => IsModern ? SentinelThemePalette.Canvas : SentinelPalette.WindowBackground;
 
     private Vector4 ThemeHeader
-        => IsModern ? SentinelModernPalette.AccentStrong : SentinelPalette.HeaderGold;
+        => IsModern ? SentinelThemePalette.AccentStrong : SentinelPalette.HeaderGold;
 
     private Vector4 ThemeController
-        => IsModern ? SentinelModernPalette.Accent : SentinelPalette.AccentBlue;
+        => IsModern ? SentinelThemePalette.Accent : SentinelPalette.AccentBlue;
 
     private Vector4 ThemeControllerGlow => WithAlpha(ThemeController, 0.48f);
 
     private Vector4 ThemeCurrent
-        => IsModern ? SentinelModernPalette.Teal : SentinelPalette.HeaderGold;
+        => IsModern ? SentinelThemePalette.Teal : SentinelPalette.HeaderGold;
 
     private Vector4 ThemeText
-        => IsModern ? SentinelModernPalette.Text : SentinelPalette.Text;
+        => IsModern ? SentinelThemePalette.Text : SentinelPalette.Text;
 
     private static RoleHue GetCategoryRoleHue(JobCategory category) => category switch
     {
@@ -424,7 +436,15 @@ public sealed class UnifiedPanelWindow : Window
         _ => RoleHue.Neutral,
     };
 
-    private RolePalette GetRolePalette(RoleHue roleHue) => roleHue switch
+    private RolePalette GetRolePalette(RoleHue roleHue)
+    {
+        var role = GetJobPalette(roleHue);
+        // Role hues still identify groups. All tile surfaces and interaction
+        // states use the shared Obsidian palette, including the controller menu.
+        return IsObsidian ? GetNeutralPalette() with { Header = role.Header } : role;
+    }
+
+    private RolePalette GetJobPalette(RoleHue roleHue) => roleHue switch
     {
         RoleHue.Tank => new(
             new Vector4(0.045f, 0.090f, 0.155f, 0.98f),
@@ -464,11 +484,11 @@ public sealed class UnifiedPanelWindow : Window
         if (IsModern)
         {
             return new RolePalette(
-                SentinelModernPalette.SurfaceRaised,
-                SentinelModernPalette.SurfaceHover,
-                SentinelModernPalette.SurfaceActive,
-                SentinelModernPalette.Border,
-                SentinelModernPalette.AccentStrong);
+                SentinelThemePalette.SurfaceRaised,
+                SentinelThemePalette.SurfaceHover,
+                SentinelThemePalette.SurfaceActive,
+                SentinelThemePalette.Border,
+                SentinelThemePalette.AccentStrong);
         }
 
         var palette = SentinelPalette.ForRole(SentinelCore.Jobs.RoleHue.Neutral);

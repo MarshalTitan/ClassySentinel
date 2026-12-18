@@ -7,6 +7,12 @@
 Classy Sentinel is a standalone Dalamud plugin that turns the player's existing
 FFXIV gear sets into a polished, temporary job-switching launcher.
 
+## Window themes
+
+New installations use Modern 3 Obsidian. Existing users keep their saved window theme. Open settings and select **Appearance** to switch themes, adjust text size or collapse the sidebar to icons. In Classic, the theme selector is at the top of settings.
+
+The General page provides launcher access, controller instructions and shortcuts to panel and gear-set settings. The compact launcher follows the selected theme. Panel scale remains independent of the settings window.
+
 ## MVP features
 
 - Discovers gear sets directly from the live client.
