@@ -1,0 +1,4 @@
+{
+  "version": "0.8.7.1",
+  "reason": "The Dalamud installer and the packaged plugin now use the same Obsidian shield icon. This update preserves your settings and existing plugin behavior."
+}

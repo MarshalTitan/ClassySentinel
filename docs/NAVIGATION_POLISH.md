@@ -1,3 +1,9 @@
+# Classy Sentinel 0.8.7.1
+
+The Dalamud installer and the packaged plugin now use the same Obsidian shield icon. This update preserves your settings and existing plugin behavior.
+
+---
+
 # Classy Sentinel 0.8.7.0
 
 New installations start in Modern 3 Obsidian. Existing users keep their theme, gear sets, visibility choices and launcher position. Switch between Classic, Modern 2 and Obsidian from Appearance or the Classic theme selector.
