@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Configuration.cs" Link="Configuration.cs" />
+    <Compile Include="../../HubSummary.cs" Link="HubSummary.cs" />
     <Compile Include="../../GearsetInfo.cs" Link="GearsetInfo.cs" />
     <Compile Include="../../GearsetReference.cs" Link="GearsetReference.cs" />
     <Compile Include="../../GearsetReferenceLookup.cs" Link="GearsetReferenceLookup.cs" />

@@ -29,6 +29,8 @@ public sealed class Plugin : IDalamudPlugin
     private bool configurationDirty;
     private DateTime saveConfigurationAfterUtc;
 
+    private Action? releaseSummary;
+
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? Configuration.CreateNew();
@@ -55,6 +57,32 @@ public sealed class Plugin : IDalamudPlugin
 
         Gearsets.ForceRefresh();
         MaintainGearsetReferences();
+        try
+        {
+            var summary = PluginInterface.GetIpcProvider<string>("Sentinel.ClassySentinel.Summary.v1");
+            summary.RegisterFunc(ReadSummary);
+            releaseSummary = summary.UnregisterFunc;
+        }
+        catch
+        {
+            Log.Warning("Optional Hub summary registration failed.");
+        }
+    }
+
+    private string ReadSummary()
+    {
+        try
+        {
+            if (releaseSummary == null || !Framework.IsInFrameworkUpdateThread || !PlayerState.IsLoaded ||
+                Gearsets.ScannedCharacter == 0 || Gearsets.ScannedCharacter != PlayerState.ContentId)
+                return "Waiting for gear sets";
+
+            return HubSummary.Format(PlayerState.ClassJob.ValueNullable?.Abbreviation.ExtractText(), Gearsets.Gearsets.Count);
+        }
+        catch
+        {
+            return "Summary unavailable";
+        }
     }
 
     public Configuration Configuration { get; }
@@ -69,6 +97,9 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        try { releaseSummary?.Invoke(); }
+        catch { Log.Warning("Optional Hub summary cleanup failed."); }
+        releaseSummary = null;
         Controller.Dispose();
         Framework.Update -= OnFrameworkUpdate;
         PluginInterface.UiBuilder.Draw -= windowSystem.Draw;

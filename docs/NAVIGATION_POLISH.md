@@ -1,3 +1,9 @@
+# Classy Sentinel 0.8.7.2
+
+Sentinel Hub can now show your current job and gear set count. Gear set names stay private. Your controller, launcher options and saved gear sets are unchanged.
+
+---
+
 # Classy Sentinel 0.8.7.1
 
 The Dalamud installer and the packaged plugin now use the same Obsidian shield icon. This update preserves your settings and existing plugin behavior.

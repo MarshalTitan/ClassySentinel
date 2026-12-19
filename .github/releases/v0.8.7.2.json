@@ -1,0 +1,4 @@
+{
+  "version": "0.8.7.2",
+  "reason": "Sentinel Hub can now show your current job and gear set count. Gear set names stay private. Your controller, launcher options and saved gear sets are unchanged."
+}

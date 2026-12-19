@@ -32,6 +32,8 @@ public sealed class GearsetService
 
     public IReadOnlyList<GearsetInfo> Gearsets => gearsets;
 
+    internal ulong ScannedCharacter { get; private set; }
+
     public IEnumerable<IGrouping<uint, GearsetInfo>> JobsIn(JobCategory category)
         => gearsets
             .Where(x => x.Category == category)
@@ -152,6 +154,7 @@ public sealed class GearsetService
             return;
 
         nextRefreshUtc = now + RefreshInterval;
+        ScannedCharacter = 0;
 
         if (!playerState.IsLoaded)
         {
@@ -223,7 +226,7 @@ public sealed class GearsetService
                 .ThenBy(x => x.ClassJobId)
                 .ThenBy(x => x.GearsetId)
                 .ToArray();
-
+            ScannedCharacter = playerState.ContentId;
         }
         catch (Exception ex)
         {

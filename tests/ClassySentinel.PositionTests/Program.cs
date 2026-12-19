@@ -4,6 +4,14 @@ using ClassySentinel;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Hub summary only exposes current job code and gear set count", () =>
+    {
+        if (HubSummary.Format("MCH", 1) != "Current job · MCH\n1 gear set" ||
+            HubSummary.Format(null, -3) != "Job unavailable\n0 gear sets" ||
+            HubSummary.Format("A\nB", 20) != "Job unavailable\n20 gear sets" ||
+            HubSummary.Format(new string('A', 161), int.MaxValue).Length > 160)
+            throw new Exception("Unsafe or unexpected dashboard values.");
+    }),
     ("keeps a valid saved position unchanged", () => AssertPosition(
         new Vector2(1400f, 700f),
         PanelPositionPolicy.KeepReachable(
