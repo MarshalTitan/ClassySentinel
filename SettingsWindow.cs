@@ -104,6 +104,7 @@ public sealed class SettingsWindow : Window, IDisposable
         modernStyle.Pop();
         obsidianStyle.Dispose();
         obsidianStyle = default;
+        themeState.SelectTheme(SentinelThemeState<SettingsPage>.NormalizeTheme(Appearance.Resolve(plugin.Configuration.Theme)));
         modernThemeActive = themeState.IsModern;
         obsidianActive = themeState.Theme == SentinelThemeKind.Obsidian;
         if (expandOnNextDraw)
@@ -402,7 +403,10 @@ public sealed class SettingsWindow : Window, IDisposable
                 "Switch to Classic",
                 new Vector2(180f * scale, 0f),
                 scale))
+        {
+            Appearance.ChooseLocal((int)SentinelThemeKind.Classic);
             SelectTheme(SentinelThemeKind.Classic);
+        }
     }
 
     private void DrawLauncherControl()
@@ -774,7 +778,7 @@ public sealed class SettingsWindow : Window, IDisposable
 
     private void SelectTheme(SentinelThemeKind theme)
     {
-        if (!themeState.SelectTheme(theme))
+        if (!themeState.SelectTheme(theme) && plugin.Configuration.Theme == (int)theme)
             return;
 
         plugin.Configuration.Theme = (int)theme;

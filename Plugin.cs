@@ -26,6 +26,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WindowSystem windowSystem = new("ClassySentinel");
     private readonly UnifiedPanelWindow mainPanel;
     private readonly SettingsWindow settingsWindow;
+    private readonly IDisposable appearance;
     private bool configurationDirty;
     private DateTime saveConfigurationAfterUtc;
 
@@ -50,6 +51,7 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.AddHandler(CommandName, command);
         CommandManager.AddHandler(ShortCommandName, command);
 
+        appearance = SentinelCore.UI.Appearance.Attach(PluginInterface, "ClassySentinel");
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi += ToggleBars;
         PluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
@@ -103,6 +105,7 @@ public sealed class Plugin : IDalamudPlugin
         Controller.Dispose();
         Framework.Update -= OnFrameworkUpdate;
         PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
+        appearance.Dispose();
         PluginInterface.UiBuilder.OpenMainUi -= ToggleBars;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
         CommandManager.RemoveHandler(CommandName);

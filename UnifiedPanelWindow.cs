@@ -405,9 +405,10 @@ public sealed class UnifiedPanelWindow : Window
 
     private float GetScale() => ImGuiHelpers.GlobalScale * PanelScale;
 
-    private bool IsObsidian => plugin.Configuration.Theme == (int)SentinelThemeKind.Obsidian;
+    private int EffectiveTheme => Appearance.Resolve(plugin.Configuration.Theme);
+    private bool IsObsidian => EffectiveTheme == (int)SentinelThemeKind.Obsidian;
 
-    private bool IsModern => IsObsidian || plugin.Configuration.Theme == (int)SentinelThemeKind.Modern;
+    private bool IsModern => IsObsidian || EffectiveTheme == (int)SentinelThemeKind.Modern;
 
     private Vector4 ThemePanelBackground
         => IsModern ? SentinelThemePalette.Canvas : SentinelPalette.WindowBackground;
@@ -441,7 +442,7 @@ public sealed class UnifiedPanelWindow : Window
         var role = GetJobPalette(roleHue);
         // Role hues still identify groups. All tile surfaces and interaction
         // states use the shared Obsidian palette, including the controller menu.
-        return IsObsidian ? GetNeutralPalette() with { Header = role.Header } : role;
+        return IsObsidian || Appearance.Styled ? GetNeutralPalette() with { Header = role.Header } : role;
     }
 
     private RolePalette GetJobPalette(RoleHue roleHue) => roleHue switch
