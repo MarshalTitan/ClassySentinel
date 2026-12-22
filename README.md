@@ -96,7 +96,10 @@ Requirements:
 - .NET 10 SDK
 - XIVLauncher/Dalamud API 15 development files
 
+Use PowerShell 7.4 or later. The package verification script expects a temporary directory, normally supplied by Actions.
+
 ```powershell
+if (-not $env:RUNNER_TEMP) { $env:RUNNER_TEMP = [System.IO.Directory]::CreateTempSubdirectory().FullName }
 dotnet run --project tests/ClassySentinel.PositionTests/ClassySentinel.PositionTests.csproj -c Release
 ./.github/scripts/Verify-SentinelCore.ps1
 dotnet restore ClassySentinel.csproj --locked-mode
