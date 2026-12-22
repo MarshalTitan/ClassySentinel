@@ -1,5 +1,11 @@
 # Classy Sentinel
 
+## Install or update
+
+In **Dalamud Settings → Experimental → Custom Plugin Repositories**, add `https://raw.githubusercontent.com/MarshalTitan/Sentinel/main/repo.json` once and save. Open `/xlplugins`, search for **Classy Sentinel** and choose **Install** or **Update**. The package includes its SentinelCore libraries.
+
+To rebuild an installed version, open the [release tags](https://github.com/MarshalTitan/ClassySentinel/tags) and check out `v` followed by the four-part version shown in Dalamud. Use the dependency files and [validation workflow](.github/workflows/build.yml) from that tag.
+
 ## Gear set manager · 0.8.8.0
 
 Open **Gear sets** for favourites, recent jobs, role filters, personal categories and notes. Right-click a launcher tile to toggle a favourite. Each saved association matches the character, slot, job and gear-set name. A renamed set must be associated again. Missing-item warnings come from the game's gear-set flags. Minimum condition is sampled from currently equipped items only. An absent warning cannot guarantee that an equip will succeed.
@@ -91,7 +97,9 @@ Requirements:
 - XIVLauncher/Dalamud API 15 development files
 
 ```powershell
-dotnet restore ClassySentinel.csproj
+dotnet run --project tests/ClassySentinel.PositionTests/ClassySentinel.PositionTests.csproj -c Release
+./.github/scripts/Verify-SentinelCore.ps1
+dotnet restore ClassySentinel.csproj --locked-mode
 dotnet build ClassySentinel.csproj -c Release --no-restore
 ```
 
