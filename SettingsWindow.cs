@@ -7,7 +7,7 @@ using SentinelCore.UI;
 
 namespace ClassySentinel;
 
-public sealed class SettingsWindow : Window, IDisposable
+public sealed partial class SettingsWindow : Window, IDisposable
 {
     private static readonly Vector2 ClassicMinimumWindowSize = new(620f, 520f);
     private static readonly SentinelModernNavItem[] ModernPrimaryNavigation =
@@ -322,8 +322,8 @@ public sealed class SettingsWindow : Window, IDisposable
         controls.Card("Controller", ObsidianIcon.Tune);
         Guide(controls, 0, "R3", "Open or cancel the launcher");
         Guide(controls, 1, "D-pad", "Navigate visible gear sets");
-        Guide(controls, 2, "X / Cross", "Equip the selected gear set and exit");
-        Guide(controls, 3, "Circle", "Cancel");
+        Guide(controls, 2, plugin.Configuration.SwapConfirm?"Circle":"X / Cross", "Equip the selected gear set and exit");
+        Guide(controls, 3, plugin.Configuration.SwapConfirm?"X / Cross":"Circle", "Cancel");
 
         var panel = page.At(wide ? width + 18 : 0, wide ? 260 : 278 + height, width, height);
         panel.Card("Panel settings", ObsidianIcon.Brush, link: true);
@@ -606,13 +606,13 @@ public sealed class SettingsWindow : Window, IDisposable
             plugin.ResetPanelPosition();
     }
 
-    private static void DrawControllerHelp(bool modern)
+    private void DrawControllerHelp(bool modern)
     {
         DrawSection("Controller", modern);
         ImGui.TextDisabled("R3 - Open / cancel Classy Sentinel");
         ImGui.TextDisabled("D-pad - Navigate visible gear sets");
-        ImGui.TextDisabled("X / Cross - Equip the exact selected gear set and exit");
-        ImGui.TextDisabled("Circle - Cancel");
+        ImGui.TextDisabled((plugin.Configuration.SwapConfirm?"Circle":"X / Cross")+" - Equip the exact selected gear set and exit");
+        ImGui.TextDisabled((plugin.Configuration.SwapConfirm?"X / Cross":"Circle")+" - Cancel");
     }
 
     private void DrawCategoryVisibility(ref bool changed, bool modern)
@@ -631,6 +631,7 @@ public sealed class SettingsWindow : Window, IDisposable
 
     private void DrawGearsetVisibility(ref bool changed, bool modern)
     {
+        DrawLoadouts(ref changed,modern);
         DrawSection("Visible gear sets", modern);
         ImGui.TextDisabled("Each job's default is shown automatically. Additional sets are opt-in.");
 
@@ -661,7 +662,7 @@ public sealed class SettingsWindow : Window, IDisposable
                         ? plugin.Configuration.IsDefaultGearsetVisible(gearset)
                         : plugin.Configuration.IsAdditionalGearsetVisible(gearset);
                     var marker = isDefault ? "Default" : "Extra";
-                    var label = $"{gearset.JobAbbreviation} - {gearset.GearsetName} [#{gearset.GearsetId + 1}] ({marker})";
+                    var label = $"{gearset.JobAbbreviation} - {(plugin.PrivateDisplay?gearset.JobName:gearset.GearsetName)} [#{gearset.GearsetId + 1}] ({marker})";
                     var id = $"gearset-visibility-{gearset.ClassJobId}-{gearset.GearsetId}";
                     if (DrawBoolean(id, label, ref gearsetVisible, modern))
                     {
@@ -729,7 +730,7 @@ public sealed class SettingsWindow : Window, IDisposable
 
         foreach (var (classJobId, saved) in unavailableDefaults)
         {
-            ImGui.TextDisabled($"Default: {saved.GearsetName} [#{saved.GearsetId + 1}] (ClassJob {classJobId})");
+            ImGui.TextDisabled($"Default: {(plugin.PrivateDisplay?"Saved gear set":saved.GearsetName)} [#{saved.GearsetId + 1}] (ClassJob {classJobId})");
             ImGui.SameLine();
             if (ImGui.SmallButton($"Remove##missing-default-{classJobId}-{saved.GearsetId}"))
             {
@@ -742,7 +743,7 @@ public sealed class SettingsWindow : Window, IDisposable
 
         foreach (var saved in unavailableExtras.ToArray())
         {
-            ImGui.TextDisabled($"Extra: {saved.GearsetName} [#{saved.GearsetId + 1}] (ClassJob {saved.ClassJobId})");
+            ImGui.TextDisabled($"Extra: {(plugin.PrivateDisplay?"Saved gear set":saved.GearsetName)} [#{saved.GearsetId + 1}] (ClassJob {saved.ClassJobId})");
             ImGui.SameLine();
             if (ImGui.SmallButton($"Remove##missing-extra-{saved.ImGuiId}"))
             {

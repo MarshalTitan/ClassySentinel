@@ -4,7 +4,7 @@ using Lumina.Excel.Sheets;
 
 namespace ClassySentinel;
 
-public sealed class GearsetService
+public sealed partial class GearsetService
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
 

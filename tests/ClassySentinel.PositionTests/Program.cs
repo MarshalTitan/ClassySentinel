@@ -4,6 +4,29 @@ using ClassySentinel;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Exact loadouts and job history survive reload without slot substitution", () =>
+    {
+        var source=new Configuration();
+        var book=source.Books["local"]=new GearBook();
+        var first=Gearset(1,19,"Tank");
+        var entry=book.Ensure(first);entry.Favourite=true;entry.Note="local-only";
+        book.Observe(first);
+        if(book.Observe(first))throw new Exception("Spurious change");
+        book.Observe(Gearset(2,19,"Tank II"));
+        if(book.Recent.Count!=1 || book.Find(Gearset(1,19,"Changed"))!=null)throw new Exception("Slot drift");
+        var copy=JsonSerializer.Deserialize<Configuration>(JsonSerializer.Serialize(source))!;
+        if(copy.Books["local"].Find(first)?.Note!="local-only")throw new Exception("Persistence");
+        var portable=PanelOptions.Export(source);
+        if(portable.Contains("local") || PanelOptions.Restore(copy,portable.Replace("Scale","Bad"),true))throw new Exception("Private settings");
+        source.ButtonSize=61;
+        if(!PanelOptions.Restore(source,portable,false) || source.ButtonSize!=61 ||
+            !PanelOptions.Restore(source,portable,true) || source.ButtonSize!=40)throw new Exception("Preview or restore");
+    }),
+    ("Optional D-pad wrapping preserves clamping by default", () =>
+    {
+        if(GearBook.Next(0,-1,3,false)!=0 || GearBook.Next(0,-1,3,true)!=2 || GearBook.Next(2,1,3,true)!=0 ||
+            GearBook.Next(2,1,3,false)!=2 || GearBook.Next(0,-1,0,true)!=0)throw new Exception("Navigation");
+    }),
     ("Hub summary only exposes current job code and gear set count", () =>
     {
         if (HubSummary.Format("MCH", 1) != "Current job · MCH\n1 gear set" ||

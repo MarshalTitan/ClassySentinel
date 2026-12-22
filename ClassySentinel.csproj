@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.8.7.3</Version>
+    <Version>0.8.8.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -11,6 +11,6 @@
     <None Include="assets\icon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.8.0.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.9.0]" />
   </ItemGroup>
 </Project>

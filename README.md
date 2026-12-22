@@ -1,5 +1,14 @@
 # Classy Sentinel
 
+## Gear set manager · 0.8.8.0
+
+Open **Gear sets** for favourites, recent jobs, role filters, personal categories and notes. Right-click a launcher tile to toggle a favourite. Each saved association matches the character, slot, job and gear-set name. A renamed set must be associated again. Missing-item warnings come from the game's gear-set flags. Minimum condition is sampled from currently equipped items only. An absent warning cannot guarantee that an equip will succeed.
+
+R3 keeps its original activation and D-pad navigation. Optionally choose the first visible favourite, previous job or a role as the starting point. Enable directional wrapping or swap Cross and Circle to match your confirm preference.
+
+Read Profiles to link a profile, then open that profile for review. Capture and restore the selected set's HUD layout separately while HUD is locked. Neither happens automatically on equip. Hub can back up display and selector preferences. Notes, saved labels, associations and character data stay local. Verify controller input, changes between characters and native missing gear warnings in game.
+
+
 <p align="center">
   <img src="assets/icon.png" alt="Classy Sentinel crest" width="256" height="256">
 </p>

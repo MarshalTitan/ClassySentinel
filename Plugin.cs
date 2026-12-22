@@ -8,7 +8,7 @@ using SentinelCore.UI;
 
 namespace ClassySentinel;
 
-public sealed class Plugin : IDalamudPlugin
+public sealed partial class Plugin : IDalamudPlugin
 {
     private const string CommandName = "/classysentinel";
     private const string ShortCommandName = "/csentinel";
@@ -57,6 +57,7 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
         Framework.Update += OnFrameworkUpdate;
 
+        RegisterLoadouts();
         Gearsets.ForceRefresh();
         MaintainGearsetReferences();
         try
@@ -102,6 +103,7 @@ public sealed class Plugin : IDalamudPlugin
         try { releaseSummary?.Invoke(); }
         catch { Log.Warning("Optional Hub summary cleanup failed."); }
         releaseSummary = null;
+        planning?.Dispose();
         Controller.Dispose();
         Framework.Update -= OnFrameworkUpdate;
         PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
@@ -208,6 +210,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         Gearsets.RefreshIfDue();
         MaintainGearsetReferences();
+        TickLoadouts();
         var rows = mainPanel.BuildNavigationRows();
         Controller.Update(rows, PlayerState.IsLoaded && rows.Count > 0);
         if (configurationDirty && DateTime.UtcNow >= saveConfigurationAfterUtc)

@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Loadouts.cs" Link="Loadouts.cs" />
     <Compile Include="../../Configuration.cs" Link="Configuration.cs" />
     <Compile Include="../../HubSummary.cs" Link="HubSummary.cs" />
     <Compile Include="../../GearsetInfo.cs" Link="GearsetInfo.cs" />

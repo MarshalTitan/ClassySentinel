@@ -72,6 +72,7 @@ public sealed class ControllerNavigation : IDisposable
             return;
         }
 
+        if(plugin.Configuration.SwapConfirm)(crossPressed,circlePressed)=(circlePressed,crossPressed);
         if (r3Pressed || circlePressed)
         {
             Deactivate();
@@ -145,7 +146,7 @@ public sealed class ControllerNavigation : IDisposable
             return;
 
         var row = rows[rowIndex].Gearsets;
-        selectedGearset = row[Math.Clamp(column + delta, 0, row.Count - 1)];
+        selectedGearset = row[GearBook.Next(column,delta,row.Count,plugin.Configuration.WrapSelector)];
     }
 
     private void MoveVertical(IReadOnlyList<NavigationRow> rows, int delta)
@@ -153,7 +154,7 @@ public sealed class ControllerNavigation : IDisposable
         if (!TryFindSelectedCell(rows, out var rowIndex, out var column))
             return;
 
-        var nextRowIndex = Math.Clamp(rowIndex + delta, 0, rows.Count - 1);
+        var nextRowIndex = GearBook.Next(rowIndex,delta,rows.Count,plugin.Configuration.WrapSelector);
         var nextRow = rows[nextRowIndex].Gearsets;
         selectedGearset = nextRow[Math.Min(column, nextRow.Count - 1)];
     }
@@ -181,6 +182,16 @@ public sealed class ControllerNavigation : IDisposable
     private GearsetReference FindInitialSelection(IReadOnlyList<NavigationRow> rows)
     {
         var visible = rows.SelectMany(row => row.Gearsets).ToArray();
+        var start=plugin.Configuration.SelectorStart;
+        if(start==1 && plugin.Book is {} book)
+            foreach(var candidate in book.Entries)
+                if(candidate.Favourite && visible.Contains(candidate.Set))return candidate.Set;
+        if(start==2 && plugin.Book is {} history)
+            foreach(var gear in history.Recent.Skip(1))
+                if(visible.Contains(gear))return gear;
+        if(start>=3)
+            foreach(var row in rows)
+                if((int)row.Category==start-3 && row.Gearsets.Count>0)return row.Gearsets[0];
         var currentGearset = plugin.Gearsets.GetCurrentGearset();
         if (currentGearset is not null)
         {

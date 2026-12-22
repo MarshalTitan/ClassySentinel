@@ -254,7 +254,7 @@ public sealed class UnifiedPanelWindow : Window
             return;
 
         ImGui.TextColored(ThemeHeader, $"{gearset.JobName} ({gearset.JobAbbreviation})");
-        ImGui.Text($"Gear Set: {gearset.GearsetName}");
+        if(!plugin.PrivateDisplay)ImGui.TextUnformatted(gearset.GearsetName);
         ImGui.TextDisabled($"Gear Set #{gearset.GearsetId + 1}");
         ImGui.Separator();
 
@@ -273,6 +273,12 @@ public sealed class UnifiedPanelWindow : Window
                 plugin.SetAdditionalGearsetVisibility(gearset, false);
         }
 
+        if(plugin.Book is {} book)
+        {
+            var favourite=book.Find(gearset)?.Favourite==true;
+            if(ImGui.MenuItem(favourite?"Remove favourite":"Add favourite"))
+            {book.Ensure(gearset).Favourite=!favourite;plugin.PersistLoadout();}
+        }
         ImGui.EndPopup();
     }
 
@@ -320,7 +326,7 @@ public sealed class UnifiedPanelWindow : Window
     {
         var scale = GetScale();
         var padding = new Vector2(7f, 4f) * scale;
-        var textSize = ImGui.CalcTextSize(gearset.GearsetName);
+        var textSize = ImGui.CalcTextSize(plugin.PrivateDisplay?gearset.JobName:gearset.GearsetName);
         var labelSize = textSize + (padding * 2f);
         var labelMin = new Vector2(itemMin.X, itemMax.Y + (5f * scale));
         var viewport = ImGui.GetMainViewport();
@@ -339,7 +345,7 @@ public sealed class UnifiedPanelWindow : Window
         var drawList = ImGui.GetForegroundDrawList();
         drawList.AddRectFilled(labelMin, labelMax, ImGui.ColorConvertFloat4ToU32(ThemePanelBackground), 5f * scale);
         drawList.AddRect(labelMin, labelMax, ImGui.ColorConvertFloat4ToU32(ThemeController), 5f * scale);
-        drawList.AddText(labelMin + padding, ImGui.ColorConvertFloat4ToU32(ThemeText), gearset.GearsetName);
+        drawList.AddText(labelMin + padding, ImGui.ColorConvertFloat4ToU32(ThemeText), plugin.PrivateDisplay?gearset.JobName:gearset.GearsetName);
     }
 
     private void DrawControllerFooter()
@@ -347,15 +353,21 @@ public sealed class UnifiedPanelWindow : Window
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
-        ImGui.TextColored(ThemeController, "R3 MODE  |  X EQUIP");
+        ImGui.TextColored(ThemeController,plugin.Configuration.SwapConfirm?"R3 MODE  |  CIRCLE EQUIP":"R3 MODE  |  X EQUIP");
     }
 
     private void DrawTooltip(GearsetInfo gearset, bool isDefault, bool isCurrent, bool isControllerFocused)
     {
         ImGui.BeginTooltip();
         ImGui.TextColored(ThemeHeader, $"{gearset.JobName} ({gearset.JobAbbreviation})");
-        ImGui.Text($"Gear Set: {gearset.GearsetName}");
+        if(!plugin.PrivateDisplay)ImGui.TextUnformatted(gearset.GearsetName);
         ImGui.TextDisabled($"Gear Set #{gearset.GearsetId + 1}");
+        ImGui.TextUnformatted(plugin.Gearsets.Readiness(gearset));
+        if(plugin.Book?.Find(gearset) is {} data)
+        {
+            if(data.Favourite)ImGui.TextColored(ThemeHeader,"Favourite");
+            if(!plugin.PrivateDisplay && data.Note.Length>0)ImGui.TextUnformatted(data.Note);
+        }
         if (gearset.ItemLevel > 0)
             ImGui.TextDisabled($"Item level {gearset.ItemLevel}");
         if (isDefault)

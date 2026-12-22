@@ -30,6 +30,11 @@ public sealed partial class Configuration : IPluginConfiguration
 
     public bool Locked { get; set; }
 
+    public Dictionary<string,GearBook> Books {get;set;} = new();
+    public bool SwapConfirm {get;set;}
+    public bool WrapSelector {get;set;}
+    public int SelectorStart {get;set;}
+
     public bool ShowCategoryHeaders { get; set; } = true;
 
     public bool ClickThroughWhenLocked { get; set; }
