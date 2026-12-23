@@ -1,3 +1,7 @@
+# Classy Sentinel 0.8.8.1
+
+Choose **Prism / Liquid Crystal** in the window theme picker or apply it across plugins from Sentinel Hub. The blue-violet glass, bright text and cyan controls match the default Sentinel Prism finish. Your current appearance stays selected until you change it.
+
 # Classy Sentinel 0.8.7.2
 
 Sentinel Hub can now show your current job and gear set count. Gear set names stay private. Your controller, launcher options and saved gear sets are unchanged.
