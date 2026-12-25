@@ -8,7 +8,7 @@ To rebuild an installed version, open the [release tags](https://github.com/Mars
 
 ## Floating job button and swap delays
 
-1. Open `/csentinel config` and select **Controls**. In Classic, scroll to **Mouse and keyboard**.
+1. Click the cogwheel in the top-right corner of the job panel or type `/csentinel config`. Select **Controls**. In Classic, scroll to **Mouse and keyboard**.
 2. Enable **Show floating job button**. The button first appears on the left, halfway down the game window. Drag it into place and enable **Lock button position**. Adjust **Floating button size** from 18 to 72 px. **Reset button position** returns the button to its starting point.
 3. Click the button to open the panel. Click a tile to equip that exact gear set, or click the button again to close. With no visible sets, the button opens gear-set settings. The button shows the current job icon, with a small grid while the icon is unavailable.
 4. Under **Close panel after a swap**, choose **Immediately** or any delay from **0.5 to 5.0 seconds** in 0.5-second steps. Set each input method separately. The defaults are 0.5 seconds for mouse and keyboard and immediate for controller. A blocked change leaves the selector available to retry. A new selection or reopening cancels the previous timer.

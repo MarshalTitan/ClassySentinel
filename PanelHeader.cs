@@ -23,7 +23,7 @@ internal static class PanelHeader
 
         // Count only the label, mode and button towards the auto-fit width.
         // Counting the empty space between them would prevent a wide grid shrinking.
-        var layout = ImGui.GetCurrentContext().CurrentWindow.DC;
+        ref var layout = ref ImGui.GetCurrentContext().CurrentWindow.DC;
         var minRight = MathF.Max(layout.CursorMaxPos.X, start.X + width + gap + side);
         ImGui.SetCursorScreenPos(start + new Vector2(right - side, 0));
         var clicked = ImGui.InvisibleButton("##ClassySettings", new Vector2(side));
