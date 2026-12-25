@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DalamudLibPath Condition="'$(DALAMUD_HOME)' == ''">$(AppData)\XIVLauncher\addon\Hooks\dev\</DalamudLibPath>
+    <DalamudLibPath Condition="'$(DALAMUD_HOME)' != ''">$(DALAMUD_HOME)/</DalamudLibPath>
+    <PluginOutput>../../bin/Release/</PluginOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../LauncherButton.cs" Link="LauncherButton.cs" />
+    <Compile Include="../../LauncherOptions.cs" Link="LauncherOptions.cs" />
+    <Compile Include="../../LauncherPlacement.cs" Link="LauncherPlacement.cs" />
+    <Compile Include="../../PanelPositionPolicy.cs" Link="PanelPositionPolicy.cs" />
+    <Reference Include="ClassySentinel" HintPath="$(PluginOutput)ClassySentinel.dll" Private="true" />
+    <Reference Include="SentinelCore" HintPath="$(PluginOutput)SentinelCore.dll" Private="true" />
+    <Reference Include="SentinelCore.UI" HintPath="$(PluginOutput)SentinelCore.UI.dll" Private="true" />
+    <Reference Include="Dalamud" HintPath="$(DalamudLibPath)Dalamud.dll" Private="true" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(DalamudLibPath)Newtonsoft.Json.dll" Private="true" />
+    <Reference Include="Dalamud.Bindings.ImGui" HintPath="$(DalamudLibPath)Dalamud.Bindings.ImGui.dll" Private="true" />
+    <None Include="$(DalamudLibPath)cimgui.dll" Link="cimgui.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

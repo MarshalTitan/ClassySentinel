@@ -28,7 +28,7 @@ public sealed partial class Plugin
                 if (apply)
                 {
                     panel.CancelTimer();
-                    launcherPlacement.Reset();
+                    launcherButton.Reset();
                     SaveConfiguration();
                 }
                 return true;

@@ -61,6 +61,9 @@ jobs:
       - run: dotnet restore ClassySentinel.csproj --locked-mode
       - run: dotnet build ClassySentinel.csproj -c Release --no-restore
 
+      - name: Exercise launcher input and Sentinel Hub preferences
+        run: dotnet run --project tests/ClassySentinel.UiTests/ClassySentinel.UiTests.csproj -c Release
+
       - name: Validate installable package
         shell: pwsh
         run: ./.github/scripts/Validate-Package.ps1 -PackagePath 'bin/Release/ClassySentinel/latest.zip' -ExpectedVersion '${{ steps.version.outputs.value }}'
