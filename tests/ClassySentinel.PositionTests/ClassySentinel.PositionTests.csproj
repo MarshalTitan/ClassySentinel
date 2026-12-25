@@ -6,6 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../LauncherOptions.cs" Link="LauncherOptions.cs" />
+    <Compile Include="../../PanelSession.cs" Link="PanelSession.cs" />
+    <Compile Include="../../LauncherPlacement.cs" Link="LauncherPlacement.cs" />
     <Compile Include="../../Loadouts.cs" Link="Loadouts.cs" />
     <Compile Include="../../Configuration.cs" Link="Configuration.cs" />
     <Compile Include="../../HubSummary.cs" Link="HubSummary.cs" />

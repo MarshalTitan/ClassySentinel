@@ -83,12 +83,9 @@ public sealed class ControllerNavigation : IDisposable
 
         if (crossPressed && selectedGearset is not null)
         {
-            var gearset = selectedGearset;
-
-            // Close first so this physical press can produce at most one equip
-            // request and normal gameplay resumes immediately afterward.
-            Deactivate();
-            plugin.Gearsets.Equip(gearset);
+            // The edge gate permits one request per physical press. The plugin
+            // releases capture on acceptance, before waiting for the new job.
+            plugin.EquipFromPanel(selectedGearset, true);
             return;
         }
 
@@ -108,6 +105,7 @@ public sealed class ControllerNavigation : IDisposable
         if (rows.Count == 0)
             return;
 
+        plugin.CloseManualPanel();
         IsActive = true;
         ResetMovementState();
 

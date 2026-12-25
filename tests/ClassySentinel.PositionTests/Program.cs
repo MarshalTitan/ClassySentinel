@@ -4,6 +4,11 @@ using ClassySentinel;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Floating button stays in bounds and separates clicks from drags", LauncherPlacementTests.Run),
+    ("Both inputs close only after exact confirmation at all eleven delay settings", TestDelays),
+    ("Retries, cancellation, timeouts and reopened panels invalidate old deadlines", TestSessions),
+    ("Compact limits and launcher settings survive a reload", TestLauncherConfig),
+    ("Hub preferences round-trip and reject unsafe values without partial writes", TestLauncherBackup),
     ("Exact loadouts and job history survive reload without slot substitution", () =>
     {
         var source=new Configuration();
@@ -321,3 +326,129 @@ static GearsetInfo Gearset(int gearsetId, uint classJobId, string name)
         0,
         JobCategory.Tank,
         RoleHue.Tank);
+
+static void TestDelays()
+{
+    var live = Gearset(4, 19, "Set");
+    var target = GearsetReference.From(live);
+    foreach (var controller in new[] { false, true })
+    for (var steps = 0; steps <= 10; steps++)
+    {
+        var c = new Configuration
+        {
+            MouseDelaySteps = controller ? (steps + 1) % 11 : steps,
+            ControllerDelaySteps = controller ? steps : (steps + 1) % 11,
+        };
+        var panel = new PanelSession();
+        if (!controller) panel.Open(fromButton: true);
+        panel.EquipRequested(target, controller, c, 500);
+        panel.Update(510, live, 20);
+        panel.Update(520, Gearset(5, 19, "Set"), 19);
+        panel.Update(530, Gearset(4, 19, "Renamed"), 19);
+        panel.Update(540, Gearset(4, 23, "Set"), 19);
+        panel.Update(1000, null, 0);
+        if (!panel.NeedsConfirmation || !panel.IsOpen || panel.FromButton == controller)
+            throw new Exception("Premature close or incorrect opening mode");
+        panel.Update(1400, live, 19);
+        if (panel.NeedsConfirmation) throw new Exception("Exact set did not confirm");
+        var end = 1400 + 500 * steps;
+        if (steps > 0)
+        {
+            panel.Update(end - 1, live, 19);
+            if (!panel.IsOpen) throw new Exception("Panel closed early");
+        }
+        else if (panel.IsOpen) throw new Exception("Immediate dismissal missed confirmation");
+        panel.Update(end, null, 0);
+        if (panel.IsOpen || panel.FromButton) throw new Exception("Missed close deadline");
+    }
+}
+
+static void TestSessions()
+{
+    var c = new Configuration { MouseDelaySteps = 2 };
+    var panel = new PanelSession();
+    var first = Gearset(1, 19, "A");
+    var second = Gearset(2, 19, "B");
+    void Start(GearsetInfo g, long now)
+    {
+        panel.EquipRequested(GearsetReference.From(g), false, c, now);
+        panel.Update(now, g, 19);
+    }
+    Start(first, 0);
+    Start(second, 800);
+    panel.Update(1000, null, 0);
+    if (!panel.IsOpen) throw new Exception("Earlier deadline closed newer swap");
+    panel.CancelTimer(); // Rejected retry
+    panel.Update(2000, null, 0);
+    if (!panel.IsOpen) throw new Exception("Rejected retry closed panel");
+    Start(first, 3000);
+    panel.Close();
+    panel.Open(true);
+    panel.Update(4100, null, 0);
+    if (!panel.FromButton || !panel.IsOpen) throw new Exception("Stale close crossed reopen");
+    panel.EquipRequested(GearsetReference.From(first), false, c, 4200);
+    panel.Update(9300, first, 19);
+    panel.Update(15000, first, 19);
+    if (!panel.IsOpen || panel.NeedsConfirmation) throw new Exception("Late swap dismissed panel");
+    panel.EquipRequested(GearsetReference.From(first), false, c, 15500);
+    panel.Close();
+    panel.Update(15600, first, 19);
+    if (panel.IsOpen || panel.NeedsConfirmation) throw new Exception("Close leaked pending swap");
+}
+
+static void TestLauncherConfig()
+{
+    var c = JsonSerializer.Deserialize<Configuration>("{}")!;
+    if (c.ShowLauncherButton || c.LauncherSize != 32 || c.ControllerDelaySteps != 0 || c.MouseDelaySteps != 1)
+        throw new Exception("Existing config lost defaults");
+    c.ShowLauncherButton = c.LauncherLocked = true;
+    c.LauncherPosition = new() { X = .3f, Y = .7f };
+    c.PanelPosition = new() { X = 324, Y = 511 };
+    c.LauncherSize = 2;
+    c.PanelScale = .1f;
+    c.ButtonSize = 10;
+    c.ControllerDelaySteps = 14;
+    c.MouseDelaySteps = -1;
+    LauncherOptions.Normalize(c);
+    var copy = JsonSerializer.Deserialize<Configuration>(JsonSerializer.Serialize(c))!;
+    if (!copy.ShowLauncherButton || !copy.LauncherLocked || copy.LauncherSize != 18 ||
+        copy.PanelScale != .4f || copy.ButtonSize != 20 || copy.ControllerDelaySteps != 10 ||
+        copy.MouseDelaySteps != 0 || copy.LauncherPosition is not { X: .3f, Y: .7f } ||
+        copy.PanelPosition is not { X: 324, Y: 511 })
+        throw new Exception("Launcher reload");
+    copy.PanelScale = float.NaN;
+    copy.ButtonSize = float.PositiveInfinity;
+    copy.LauncherSize = int.MaxValue;
+    copy.LauncherPosition.X = float.NaN;
+    LauncherOptions.Normalize(copy);
+    if (copy.PanelScale != 1 || copy.ButtonSize != 40 || copy.LauncherSize != 72 || copy.LauncherPosition != null)
+        throw new Exception("Bad config bounds");
+}
+
+static void TestLauncherBackup()
+{
+    var source = new Configuration
+    {
+        ButtonSize = 20, PanelScale = .4f, LauncherSize = 18, ShowLauncherButton = true,
+        LauncherLocked = true, MouseDelaySteps = 10, ControllerDelaySteps = 4,
+        LauncherPosition = new() { X = .7f, Y = .3f },
+    };
+    var dest = new Configuration { LauncherPosition = new() { X = .4f, Y = .2f } };
+    var portable = PanelOptions.Export(source);
+    using var doc = JsonDocument.Parse(portable);
+    if (doc.RootElement.EnumerateObject().Any(p =>
+        p.Name.Contains("key", StringComparison.OrdinalIgnoreCase) ||
+        p.Value.ValueKind is not (JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False)))
+        throw new Exception("Hub requires flat safe preferences");
+    if (!PanelOptions.Restore(dest, portable, false) || dest.ShowLauncherButton ||
+        !PanelOptions.Restore(dest, portable, true) || PanelOptions.Export(dest) != portable ||
+        dest.LauncherPosition?.X != .4f) throw new Exception("Portable preview, restore or local anchor");
+    var old = """{"ButtonSize":40,"PanelScale":1,"ButtonsPerRow":8,"Headers":true,"Wrap":false,"Swap":false,"Start":0}""";
+    if (!PanelOptions.Restore(dest, old, true) || dest.ButtonSize != 40 || dest.MouseDelaySteps != 10 ||
+        !dest.ShowLauncherButton || dest.ControllerDelaySteps != 4) throw new Exception("Legacy restore");
+    var valid = JsonSerializer.Deserialize<PanelOptions>(portable)!;
+    foreach (var bad in new[] { valid with { MouseDelay = 11 }, valid with { ControllerDelay = -1 },
+        valid with { ButtonSize = 19 }, valid with { PanelScale = .39f }, valid with { LauncherSize = 73 } })
+        if (PanelOptions.Restore(dest, JsonSerializer.Serialize(bad), true) || dest.ButtonSize != 40)
+            throw new Exception("Invalid preference applied");
+}

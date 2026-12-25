@@ -39,6 +39,17 @@ public sealed partial class Configuration : IPluginConfiguration
 
     public bool ClickThroughWhenLocked { get; set; }
 
+    // The overlay button and the full panel have independent anchors and locks.
+    // LauncherPosition stores fractions of the available travel on each axis.
+    public bool ShowLauncherButton { get; set; }
+    public bool LauncherLocked { get; set; }
+    public int LauncherSize { get; set; } = 32;
+    public BarPosition? LauncherPosition { get; set; }
+
+    // Zero is immediate. Each subsequent step adds half a second.
+    public int MouseDelaySteps { get; set; } = 1;
+    public int ControllerDelaySteps { get; set; }
+
     public float ButtonSize { get; set; } = 40f;
 
     public float PanelScale { get; set; } = 1f;

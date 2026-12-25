@@ -25,7 +25,12 @@ public sealed partial class Plugin
             restore:(json,apply)=>{
                 if(!Framework.IsInFrameworkUpdateThread || Controller.IsActive ||
                     !PanelOptions.Restore(Configuration,json,apply))return false;
-                if(apply)SaveConfiguration();
+                if (apply)
+                {
+                    panel.CancelTimer();
+                    launcherPlacement.Reset();
+                    SaveConfiguration();
+                }
                 return true;
             });
     }
@@ -35,6 +40,7 @@ public sealed partial class Plugin
         var actor=PlayerState.IsLoaded?PlayerState.ContentId:0;
         if(activeCharacter!=actor)
         {
+            SetManualPanelOpen(false);
             activeCharacter=actor;
             Book=null;Profiles.Clear();pendingLoadout=null;LoadoutNotice="";nextObservation=0;
             if(actor!=0)

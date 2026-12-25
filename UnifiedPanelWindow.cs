@@ -15,6 +15,7 @@ public sealed class UnifiedPanelWindow : Window
     private readonly SentinelModernStyleScope modernStyle = new();
     private ObsidianStyle.Scope obsidianStyle;
     private bool legacyFontScale;
+    private bool compactClassic;
     private SentinelStyleScope? classicStyle;
     private bool forcePositionOnce = true;
 
@@ -30,7 +31,7 @@ public sealed class UnifiedPanelWindow : Window
     }
 
     public override bool DrawConditions()
-        => (plugin.ManualPanelOpen || plugin.Controller.IsActive)
+        => plugin.PanelVisible
            && Plugin.PlayerState.IsLoaded
            && BuildNavigationRows().Count > 0;
 
@@ -45,7 +46,7 @@ public sealed class UnifiedPanelWindow : Window
 
         if (plugin.Configuration.Locked)
             Flags |= ImGuiWindowFlags.NoMove;
-        if (plugin.Configuration.Locked && plugin.Configuration.ClickThroughWhenLocked)
+        if (plugin.Configuration.Locked && plugin.Configuration.ClickThroughWhenLocked && !plugin.MouseLauncherOpen)
             Flags |= ImGuiWindowFlags.NoInputs;
 
         if (forcePositionOnce)
@@ -67,14 +68,23 @@ public sealed class UnifiedPanelWindow : Window
             modernStyle.Push(scale);
         else
             classicStyle = SentinelStyleScope.PushWindow(scale);
+
+        // Modern themes already scale these with the panel. Classic inherits
+        // the game's full-size spacing, which can dwarf the smallest tiles.
+        compactClassic = Compact && !IsModern;
+        if (compactClassic)
+        {
+            ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(8f, 7f) * scale);
+            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(10f, 6f) * scale);
+        }
     }
 
     public override void Draw()
     {
-        // ImGui retains a per-window font multiplier. Reset it when switching
-        // from Classic/Modern 2 since Obsidian selects the physical size in the atlas.
+        // Keep the previous minimum text size as the controls shrink. Obsidian
+        // already chooses a readable minimum face from its physical font atlas.
         if (!IsObsidian || legacyFontScale)
-            ImGui.SetWindowFontScale(IsObsidian ? 1f : PanelScale);
+            ImGui.SetWindowFontScale(IsObsidian ? 1f : MathF.Max(0.6f, PanelScale));
         legacyFontScale = !IsObsidian;
         DrawPanelHeader();
 
@@ -87,16 +97,16 @@ public sealed class UnifiedPanelWindow : Window
 
             if (!firstCategory)
             {
-                ImGui.Spacing();
+                if (!Compact) ImGui.Spacing();
                 ImGui.Separator();
-                ImGui.Spacing();
+                if (!Compact) ImGui.Spacing();
             }
 
             if (plugin.Configuration.ShowCategoryHeaders)
             {
                 var headerPalette = GetRolePalette(GetCategoryRoleHue(category));
                 ImGui.TextColored(headerPalette.Header, category.DisplayName().ToUpperInvariant());
-                ImGui.Spacing();
+                if (!Compact) ImGui.Spacing();
             }
 
             for (var index = 0; index < gearsets.Count; index++)
@@ -127,6 +137,8 @@ public sealed class UnifiedPanelWindow : Window
             PositionCondition = ImGuiCond.FirstUseEver;
         }
 
+        if (compactClassic)
+            ImGui.PopStyleVar(2);
         modernStyle.Pop();
         obsidianStyle.Dispose();
         obsidianStyle = default;
@@ -173,11 +185,11 @@ public sealed class UnifiedPanelWindow : Window
         if (plugin.Controller.IsActive)
         {
             ImGui.SameLine();
-            ImGui.TextColored(ThemeController, "R3 SELECT");
+            ImGui.TextColored(ThemeController, Compact ? "R3" : "R3 SELECT");
         }
 
         ImGui.Separator();
-        ImGui.Spacing();
+        if (!Compact) ImGui.Spacing();
     }
 
     private void DrawGearsetButton(GearsetInfo gearset, bool hasDuplicateJob)
@@ -191,7 +203,7 @@ public sealed class UnifiedPanelWindow : Window
         var reference = GearsetReference.From(gearset);
         var isControllerFocused = plugin.Controller.IsActive
                                   && reference.Equals(plugin.Controller.SelectedGearset);
-        var size = new Vector2(plugin.Configuration.ButtonSize) * GetScale();
+        var size = new Vector2(LauncherOptions.TileSize(plugin.Configuration.ButtonSize)) * GetScale();
         var palette = GetRolePalette(gearset.RoleHue);
         var idle = isCurrent ? Blend(palette.Idle, ThemeCurrent, 0.25f) : palette.Idle;
         var hover = isCurrent ? Blend(palette.Hover, ThemeCurrent, 0.25f) : palette.Hover;
@@ -214,15 +226,15 @@ public sealed class UnifiedPanelWindow : Window
                 .GetWrapOrDefault();
             clicked = texture is not null
                 ? ImGui.ImageButton(texture.Handle, size, Vector2.Zero, Vector2.One, Vector4.Zero, Vector4.One)
-                : ImGui.Button(gearset.JobAbbreviation, size);
+                : DrawFallbackButton(gearset.JobAbbreviation, size);
         }
         else
         {
-            clicked = ImGui.Button(gearset.JobAbbreviation, size);
+            clicked = DrawFallbackButton(gearset.JobAbbreviation, size);
         }
 
         if (clicked)
-            plugin.Gearsets.Equip(gearset);
+            plugin.EquipFromPanel(reference, false);
 
         var itemMin = ImGui.GetItemRectMin();
         var itemMax = ImGui.GetItemRectMax();
@@ -230,7 +242,7 @@ public sealed class UnifiedPanelWindow : Window
             DrawCurrentEquippedOverlay(itemMin, itemMax);
 
         if (hasDuplicateJob)
-            DrawDuplicateBadge(gearset, itemMax);
+            DrawDuplicateBadge(gearset, itemMin, itemMax);
 
         if (isControllerFocused)
         {
@@ -248,6 +260,22 @@ public sealed class UnifiedPanelWindow : Window
         ImGui.PopID();
     }
 
+    private static bool DrawFallbackButton(string abbreviation, Vector2 iconSize)
+    {
+        // Match ImageButton's padded footprint while the game icon is loading.
+        var tile = iconSize + ImGui.GetStyle().FramePadding * 2f;
+        var clicked = ImGui.Button("##job", tile);
+        var text = ImGui.CalcTextSize(abbreviation);
+        var fit = FitText(text, tile * 0.9f);
+        if (fit > 0)
+            ImGui.GetWindowDrawList().AddText(ImGui.GetFont(), ImGui.GetFontSize() * fit,
+                ImGui.GetItemRectMin() + (tile - text * fit) * 0.5f, ImGui.GetColorU32(ImGuiCol.Text), abbreviation);
+        return clicked;
+    }
+
+    private static float FitText(Vector2 text, Vector2 available)
+        => text.X <= 0 || text.Y <= 0 ? 0 : MathF.Min(1f, MathF.Min(available.X / text.X, available.Y / text.Y));
+
     private void DrawMouseGearsetMenu(GearsetInfo gearset, bool isDefault)
     {
         if (!ImGui.BeginPopupContextItem("gearsets"))
@@ -259,7 +287,7 @@ public sealed class UnifiedPanelWindow : Window
         ImGui.Separator();
 
         if (ImGui.MenuItem("Equip this gear set"))
-            plugin.Gearsets.Equip(gearset);
+            plugin.EquipFromPanel(GearsetReference.From(gearset), false);
 
         if (!isDefault && ImGui.MenuItem("Make default for this job"))
             plugin.SetDefaultGearset(gearset);
@@ -282,18 +310,30 @@ public sealed class UnifiedPanelWindow : Window
         ImGui.EndPopup();
     }
 
-    private void DrawDuplicateBadge(GearsetInfo gearset, Vector2 itemMax)
+    private void DrawDuplicateBadge(GearsetInfo gearset, Vector2 itemMin, Vector2 itemMax)
     {
         var badge = $"#{gearset.GearsetId + 1}";
         var scale = GetScale();
         var textSize = ImGui.CalcTextSize(badge);
         var padding = new Vector2(3f, 1f) * scale;
-        var badgeSize = textSize + (padding * 2f);
-        var badgeMin = new Vector2(itemMax.X - badgeSize.X - (2f * scale), itemMax.Y - badgeSize.Y - (2f * scale));
-        var badgeMax = badgeMin + badgeSize;
+        var inset = new Vector2(2f * scale);
+        var tile = itemMax - itemMin;
+        var available = tile - 2f * (padding + inset);
+        available.Y = MathF.Min(available.Y, tile.Y * 0.6f);
+        if (textSize.X > available.X || textSize.Y > available.Y)
+        {
+            // Preserve the exact slot number without spilling into adjacent tiles.
+            badge = badge[1..];
+            textSize = ImGui.CalcTextSize(badge);
+        }
+        var fit = FitText(textSize, available);
+        if (fit <= 0) return;
+        var badgeMax = itemMax - inset;
+        var badgeMin = badgeMax - textSize * fit - padding * 2f;
         var drawList = ImGui.GetWindowDrawList();
         drawList.AddRectFilled(badgeMin, badgeMax, ImGui.ColorConvertFloat4ToU32(ThemePanelBackground), 3f * scale);
-        drawList.AddText(badgeMin + padding, ImGui.ColorConvertFloat4ToU32(ThemeHeader), badge);
+        drawList.AddText(ImGui.GetFont(), ImGui.GetFontSize() * fit, badgeMin + padding,
+            ImGui.ColorConvertFloat4ToU32(ThemeHeader), badge);
     }
 
     private void DrawControllerFocusOverlay(Vector2 itemMin, Vector2 itemMax)
@@ -306,7 +346,7 @@ public sealed class UnifiedPanelWindow : Window
             ImGui.ColorConvertFloat4ToU32(ThemeControllerGlow),
             6f * scale,
             ImDrawFlags.None,
-            2f * scale);
+            MathF.Max(1f, 2f * scale));
     }
 
     private void DrawCurrentEquippedOverlay(Vector2 itemMin, Vector2 itemMax)
@@ -319,7 +359,7 @@ public sealed class UnifiedPanelWindow : Window
             ImGui.ColorConvertFloat4ToU32(ThemeHeader),
             3.5f * scale,
             ImDrawFlags.None,
-            1f * scale);
+            MathF.Max(1f, scale));
     }
 
     private void DrawControllerSelectionLabel(GearsetInfo gearset, Vector2 itemMin, Vector2 itemMax)
@@ -350,10 +390,11 @@ public sealed class UnifiedPanelWindow : Window
 
     private void DrawControllerFooter()
     {
-        ImGui.Spacing();
+        if (!Compact) ImGui.Spacing();
         ImGui.Separator();
-        ImGui.Spacing();
-        ImGui.TextColored(ThemeController,plugin.Configuration.SwapConfirm?"R3 MODE  |  CIRCLE EQUIP":"R3 MODE  |  X EQUIP");
+        if (!Compact) ImGui.Spacing();
+        var action = plugin.Configuration.SwapConfirm ? "CIRCLE EQUIP" : "X EQUIP";
+        ImGui.TextColored(ThemeController, Compact ? action : $"R3 MODE  |  {action}");
     }
 
     private void DrawTooltip(GearsetInfo gearset, bool isDefault, bool isCurrent, bool isControllerFocused)
@@ -413,7 +454,9 @@ public sealed class UnifiedPanelWindow : Window
         plugin.RememberPanelPosition(position);
     }
 
-    private float PanelScale => Math.Clamp(plugin.Configuration.PanelScale, 0.6f, 1.6f);
+    private float PanelScale => LauncherOptions.PanelScale(plugin.Configuration.PanelScale);
+
+    private bool Compact => PanelScale < 0.6f;
 
     private float GetScale() => ImGuiHelpers.GlobalScale * PanelScale;
 

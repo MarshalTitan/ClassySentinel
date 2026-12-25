@@ -16,6 +16,10 @@ public sealed partial class SettingsWindow : Window, IDisposable
         {
             DrawIcon = static context => DrawModernNavigationIcon(FontAwesomeIcon.Cog, context),
         },
+        new("controls", null, "Controls")
+        {
+            DrawIcon = static context => DrawModernNavigationIcon(FontAwesomeIcon.Keyboard, context),
+        },
         new("appearance", null, "Appearance")
         {
             DrawIcon = static context => DrawModernNavigationIcon(FontAwesomeIcon.Palette, context),
@@ -30,6 +34,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
     private static readonly ObsidianPage[] ObsidianPages =
     [
         new((int)SettingsPage.General, "General", ObsidianIcon.Gear),
+        new((int)SettingsPage.Controls, "Controls", ObsidianIcon.Tune),
         new((int)SettingsPage.Appearance, "Appearance", ObsidianIcon.Brush),
         new((int)SettingsPage.Gearsets, "Gear sets", ObsidianIcon.Layers),
     ];
@@ -230,7 +235,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
         ImGui.Spacing();
         DrawLauncherControl();
         DrawPositionAndAppearance(ref changed, modern: false);
-        DrawControllerHelp(modern: false);
+        DrawControls(ref changed, modern: false);
         DrawCategoryVisibility(ref changed, modern: false);
         DrawGearsetVisibility(ref changed, modern: false);
         DrawMaintenanceActions(modern: false);
@@ -240,7 +245,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
     {
         modernChanged = false;
         modernFrameWindowSize = ImGui.GetWindowSize();
-        var panelVisible = plugin.ManualPanelOpen || plugin.Controller.IsActive;
+        var panelVisible = plugin.PanelVisible;
         if (obsidianActive)
         {
             var config = plugin.Configuration;
@@ -306,11 +311,13 @@ public sealed partial class SettingsWindow : Window, IDisposable
     private void DrawObsidianGeneral(ObsidianCanvas page)
     {
         var config = plugin.Configuration;
-        var visible = plugin.ManualPanelOpen || plugin.Controller.IsActive;
+        var visible = plugin.PanelVisible;
         var launcher = page.At(0, 85, page.Width, 157);
         launcher.Card("Quick launcher", ObsidianIcon.Rocket);
         launcher.Text(visible ? "Launcher open" : "Launcher hidden", 24, 93, 24, launcher.Width - 270, bold: true);
-        launcher.Text("Your saved position stays the same.", 24, 128, 20, launcher.Width - 270, Obsidian.Silver);
+        launcher.Text("Button and swap delays  >", 24, 128, 20, launcher.Width - 270, Obsidian.Mint);
+        if (launcher.Hit("controls", 18, 110, launcher.Width - 256, 36))
+            themeState.SelectPage(SettingsPage.Controls);
         if (launcher.Button("launcher", visible ? "Close launcher" : "Open launcher",
                 launcher.Width - 225, 86, 201, 49, visible ? ObsidianIcon.Close : ObsidianIcon.Grid, Obsidian.Mint))
             plugin.SetManualPanelOpen(!visible);
@@ -322,7 +329,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
         controls.Card("Controller", ObsidianIcon.Tune);
         Guide(controls, 0, "R3", "Open or cancel the launcher");
         Guide(controls, 1, "D-pad", "Navigate visible gear sets");
-        Guide(controls, 2, plugin.Configuration.SwapConfirm?"Circle":"X / Cross", "Equip the selected gear set and exit");
+        Guide(controls, 2, plugin.Configuration.SwapConfirm?"Circle":"X / Cross", "Equip the selected gear set");
         Guide(controls, 3, plugin.Configuration.SwapConfirm?"X / Cross":"Circle", "Cancel");
 
         var panel = page.At(wide ? width + 18 : 0, wide ? 260 : 278 + height, width, height);
@@ -378,7 +385,13 @@ public sealed partial class SettingsWindow : Window, IDisposable
                     "Open or close the compact gear-set launcher without changing its saved position.",
                     drawModernLauncherControl,
                     scale: scale);
+                if (ImGui.Button("Floating button and swap delays"))
+                    themeState.SelectPage(SettingsPage.Controls);
                 DrawControllerHelp(modern: true);
+                break;
+
+            case SettingsPage.Controls:
+                DrawControls(ref modernChanged, modern: true);
                 break;
 
             case SettingsPage.Appearance:
@@ -411,16 +424,16 @@ public sealed partial class SettingsWindow : Window, IDisposable
 
     private void DrawLauncherControl()
     {
-        var panelVisible = plugin.ManualPanelOpen || plugin.Controller.IsActive;
+        var panelVisible = plugin.PanelVisible;
         if (ImGui.Button(panelVisible ? "Close launcher" : "Open launcher"))
             plugin.SetManualPanelOpen(!panelVisible);
         ImGui.SameLine();
-        ImGui.TextDisabled("Hidden by default during gameplay.");
+        ImGui.TextDisabled("Use the floating button or /csentinel.");
     }
 
     private void DrawModernLauncherControl()
     {
-        var panelVisible = plugin.ManualPanelOpen || plugin.Controller.IsActive;
+        var panelVisible = plugin.PanelVisible;
         if (ImGui.Button(
                 panelVisible ? "Close launcher" : "Open launcher",
                 new Vector2(-1f, 0f)))
@@ -451,7 +464,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
             changed = true;
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("This disables mouse interaction while locked. The temporary R3 launcher still works.");
+            ImGui.SetTooltip("While locked, only a panel opened with the floating button accepts clicks. R3 still works.");
 
         var headers = plugin.Configuration.ShowCategoryHeaders;
         if (DrawBoolean("headers", "Show category headers", ref headers, modern))
@@ -461,23 +474,23 @@ public sealed partial class SettingsWindow : Window, IDisposable
         }
 
         var buttonSize = plugin.Configuration.ButtonSize;
-        if (ImGui.SliderFloat("Button size", ref buttonSize, 28f, 64f, "%.0f px"))
+        if (ImGui.SliderFloat("Button size", ref buttonSize, LauncherOptions.MinTileSize, LauncherOptions.MaxTileSize, "%.0f px", ImGuiSliderFlags.AlwaysClamp))
         {
-            plugin.Configuration.ButtonSize = buttonSize;
+            plugin.Configuration.ButtonSize = LauncherOptions.TileSize(buttonSize);
             changed = true;
         }
 
         var panelScale = plugin.Configuration.PanelScale;
-        if (ImGui.SliderFloat("Panel scale", ref panelScale, 0.6f, 1.6f, "%.2fx"))
+        if (ImGui.SliderFloat("Panel scale", ref panelScale, LauncherOptions.MinPanelScale, LauncherOptions.MaxPanelScale, "%.2fx", ImGuiSliderFlags.AlwaysClamp))
         {
-            plugin.Configuration.PanelScale = panelScale;
+            plugin.Configuration.PanelScale = LauncherOptions.PanelScale(panelScale);
             changed = true;
         }
 
         var buttonsPerRow = plugin.Configuration.ButtonsPerRow;
         if (ImGui.SliderInt("Maximum buttons per row", ref buttonsPerRow, 1, 16))
         {
-            plugin.Configuration.ButtonsPerRow = buttonsPerRow;
+            plugin.Configuration.ButtonsPerRow = Math.Clamp(buttonsPerRow, 1, 16);
             changed = true;
         }
 
@@ -535,7 +548,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
             changed = true;
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("This disables mouse interaction while locked. The temporary R3 launcher still works.");
+            ImGui.SetTooltip("While locked, only a panel opened with the floating button accepts clicks. R3 still works.");
 
         var headers = plugin.Configuration.ShowCategoryHeaders;
         if (DrawBoolean("headers", "Show category headers", ref headers, modern: true))
@@ -573,20 +586,20 @@ public sealed partial class SettingsWindow : Window, IDisposable
     private void DrawModernButtonSizeControl()
     {
         var buttonSize = plugin.Configuration.ButtonSize;
-        if (!ImGui.SliderFloat("##ButtonSize", ref buttonSize, 28f, 64f, "%.0f px"))
+        if (!ImGui.SliderFloat("##ButtonSize", ref buttonSize, LauncherOptions.MinTileSize, LauncherOptions.MaxTileSize, "%.0f px", ImGuiSliderFlags.AlwaysClamp))
             return;
 
-        plugin.Configuration.ButtonSize = buttonSize;
+        plugin.Configuration.ButtonSize = LauncherOptions.TileSize(buttonSize);
         modernChanged = true;
     }
 
     private void DrawModernPanelScaleControl()
     {
         var panelScale = plugin.Configuration.PanelScale;
-        if (!ImGui.SliderFloat("##PanelScale", ref panelScale, 0.6f, 1.6f, "%.2fx"))
+        if (!ImGui.SliderFloat("##PanelScale", ref panelScale, LauncherOptions.MinPanelScale, LauncherOptions.MaxPanelScale, "%.2fx", ImGuiSliderFlags.AlwaysClamp))
             return;
 
-        plugin.Configuration.PanelScale = panelScale;
+        plugin.Configuration.PanelScale = LauncherOptions.PanelScale(panelScale);
         modernChanged = true;
     }
 
@@ -596,7 +609,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
         if (!ImGui.SliderInt("##ButtonsPerRow", ref buttonsPerRow, 1, 16))
             return;
 
-        plugin.Configuration.ButtonsPerRow = buttonsPerRow;
+        plugin.Configuration.ButtonsPerRow = Math.Clamp(buttonsPerRow, 1, 16);
         modernChanged = true;
     }
 
@@ -611,7 +624,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
         DrawSection("Controller", modern);
         ImGui.TextDisabled("R3 - Open / cancel Classy Sentinel");
         ImGui.TextDisabled("D-pad - Navigate visible gear sets");
-        ImGui.TextDisabled((plugin.Configuration.SwapConfirm?"Circle":"X / Cross")+" - Equip the exact selected gear set and exit");
+        ImGui.TextDisabled((plugin.Configuration.SwapConfirm?"Circle":"X / Cross")+" - Equip the exact selected gear set");
         ImGui.TextDisabled((plugin.Configuration.SwapConfirm?"X / Cross":"Circle")+" - Cancel");
     }
 
@@ -791,6 +804,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
         var page = id switch
         {
             "general" => SettingsPage.General,
+            "controls" => SettingsPage.Controls,
             "gearsets" => SettingsPage.Gearsets,
             "appearance" => SettingsPage.Appearance,
             _ => themeState.SelectedPage,
@@ -832,6 +846,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
         => page switch
         {
             SettingsPage.General => "general",
+            SettingsPage.Controls => "controls",
             SettingsPage.Gearsets => "gearsets",
             SettingsPage.Appearance => "appearance",
             _ => "general",
@@ -841,6 +856,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
         => page switch
         {
             SettingsPage.General => "General",
+            SettingsPage.Controls => "Controls",
             SettingsPage.Gearsets => "Gear sets",
             SettingsPage.Appearance => "Appearance",
             _ => "Settings",
@@ -892,5 +908,6 @@ public sealed partial class SettingsWindow : Window, IDisposable
         General,
         Appearance,
         Gearsets,
+        Controls,
     }
 }

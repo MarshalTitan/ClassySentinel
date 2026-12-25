@@ -50,26 +50,56 @@ public sealed class GearBook
     }
 }
 
-public sealed record PanelOptions(float ButtonSize,float PanelScale,int ButtonsPerRow,bool Headers,bool Wrap,bool Swap,int Start)
+// Hub accepts only flat, non-sensitive preference fields. The local display
+// positions, live timer, loadouts and character details never leave the client.
+public sealed record PanelOptions(float ButtonSize, float PanelScale, int ButtonsPerRow, bool Headers,
+    bool Wrap, bool Swap, int Start, bool? ShowButton = null, bool? LockButton = null,
+    int? LauncherSize = null, int? MouseDelay = null, int? ControllerDelay = null)
 {
-    private static readonly JsonSerializerOptions Format=new()
-    {RespectRequiredConstructorParameters=true,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
-    public static string Export(Configuration c)=>JsonSerializer.Serialize(
-        new PanelOptions(c.ButtonSize,c.PanelScale,c.ButtonsPerRow,c.ShowCategoryHeaders,c.WrapSelector,c.SwapConfirm,c.SelectorStart));
-    public static bool Restore(Configuration c,string json,bool apply)
+    private static readonly JsonSerializerOptions Format = new()
+    {
+        RespectRequiredConstructorParameters = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    };
+
+    public static string Export(Configuration c) => JsonSerializer.Serialize(
+        new PanelOptions(c.ButtonSize, c.PanelScale, c.ButtonsPerRow, c.ShowCategoryHeaders,
+            c.WrapSelector, c.SwapConfirm, c.SelectorStart, c.ShowLauncherButton, c.LauncherLocked,
+            c.LauncherSize, c.MouseDelaySteps, c.ControllerDelaySteps));
+
+    public static bool Restore(Configuration c, string json, bool apply)
     {
         try
         {
-            var options=JsonSerializer.Deserialize<PanelOptions>(json,Format);
-            if(options is not {ButtonSize:>=28 and <=64,PanelScale:>=.6f and <=1.6f,ButtonsPerRow:>=1 and <=16,
-                Start:>=0 and <=11})return false;
-            if(apply)
+            var options = JsonSerializer.Deserialize<PanelOptions>(json, Format);
+            if (options is not
+                {
+                    ButtonSize: >= LauncherOptions.MinTileSize and <= LauncherOptions.MaxTileSize,
+                    PanelScale: >= LauncherOptions.MinPanelScale and <= LauncherOptions.MaxPanelScale,
+                    ButtonsPerRow: >= 1 and <= 16, Start: >= 0 and <= 11,
+                    LauncherSize: null or (>= LauncherOptions.MinButtonSize and <= LauncherOptions.MaxButtonSize),
+                    MouseDelay: null or (>= 0 and <= LauncherOptions.MaxDelaySteps),
+                    ControllerDelay: null or (>= 0 and <= LauncherOptions.MaxDelaySteps)
+                })
+                return false;
+
+            if (apply)
             {
-                c.ButtonSize=options.ButtonSize;c.PanelScale=options.PanelScale;c.ButtonsPerRow=options.ButtonsPerRow;
-                c.ShowCategoryHeaders=options.Headers;c.WrapSelector=options.Wrap;c.SwapConfirm=options.Swap;
-                c.SelectorStart=options.Start;
+                c.ButtonSize = options.ButtonSize;
+                c.PanelScale = options.PanelScale;
+                c.ButtonsPerRow = options.ButtonsPerRow;
+                c.ShowCategoryHeaders = options.Headers;
+                c.WrapSelector = options.Wrap;
+                c.SwapConfirm = options.Swap;
+                c.SelectorStart = options.Start;
+                c.ShowLauncherButton = options.ShowButton ?? c.ShowLauncherButton;
+                c.LauncherLocked = options.LockButton ?? c.LauncherLocked;
+                c.LauncherSize = options.LauncherSize ?? c.LauncherSize;
+                c.MouseDelaySteps = options.MouseDelay ?? c.MouseDelaySteps;
+                c.ControllerDelaySteps = options.ControllerDelay ?? c.ControllerDelaySteps;
             }
             return true;
-        }catch(JsonException){return false;}
+        }
+        catch (JsonException) { return false; }
     }
 }

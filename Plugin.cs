@@ -23,6 +23,7 @@ public sealed partial class Plugin : IDalamudPlugin
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
     [PluginService] internal static IGameInteropProvider GameInteropProvider { get; private set; } = null!;
 
+    private readonly PanelSession panel = new();
     private readonly WindowSystem windowSystem = new("ClassySentinel");
     private readonly UnifiedPanelWindow mainPanel;
     private readonly SettingsWindow settingsWindow;
@@ -36,6 +37,7 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? Configuration.CreateNew();
         Configuration.Design ??= new();
+        LauncherOptions.Normalize(Configuration);
         Fonts = new ObsidianFonts(PluginInterface);
         Gearsets = new GearsetService(DataManager, PlayerState, ChatGui, Log, Configuration);
         Controller = new ControllerNavigation(this, GameInteropProvider);
@@ -53,6 +55,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
         appearance = SentinelCore.UI.Appearance.Attach(PluginInterface, "ClassySentinel");
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
+        PluginInterface.UiBuilder.Draw += DrawLauncherButton;
         PluginInterface.UiBuilder.OpenMainUi += ToggleBars;
         PluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
         Framework.Update += OnFrameworkUpdate;
@@ -96,7 +99,10 @@ public sealed partial class Plugin : IDalamudPlugin
 
     public ControllerNavigation Controller { get; }
 
-    public bool ManualPanelOpen { get; private set; }
+    internal bool PanelVisible => panel.IsOpen || Controller.IsActive;
+    internal bool MouseLauncherOpen => panel.FromButton;
+    private bool CurrentCharacterReady => PlayerState.IsLoaded && Gearsets.ScannedCharacter != 0
+                                           && Gearsets.ScannedCharacter == PlayerState.ContentId;
 
     public void Dispose()
     {
@@ -107,6 +113,7 @@ public sealed partial class Plugin : IDalamudPlugin
         Controller.Dispose();
         Framework.Update -= OnFrameworkUpdate;
         PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
+        PluginInterface.UiBuilder.Draw -= DrawLauncherButton;
         appearance.Dispose();
         PluginInterface.UiBuilder.OpenMainUi -= ToggleBars;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
@@ -154,12 +161,36 @@ public sealed partial class Plugin : IDalamudPlugin
 
     public void SetManualPanelOpen(bool open)
     {
-        ManualPanelOpen = open;
-        if (!open && Controller.IsActive)
-            Controller.Deactivate();
+        Controller.Deactivate();
+        if (open)
+            panel.Open();
+        else
+            panel.Close();
     }
 
-    public void CloseManualPanel() => ManualPanelOpen = false;
+    internal void CloseManualPanel() => panel.Close();
+
+    private void ToggleLauncherPanel()
+    {
+        if (PanelVisible)
+            SetManualPanelOpen(false);
+        else if (CurrentCharacterReady && mainPanel.BuildNavigationRows().Count != 0)
+            panel.Open(fromButton: true);
+        else
+            settingsWindow.OpenGearsets();
+    }
+
+    internal void EquipFromPanel(GearsetReference target, bool controller)
+    {
+        // A retry always replaces the last countdown, including a failed retry.
+        panel.CancelTimer();
+        if (!CurrentCharacterReady || !Gearsets.Equip(target))
+            return;
+
+        // Latch held buttons immediately. The remaining display time is passive.
+        Controller.Deactivate();
+        panel.EquipRequested(target, controller, Configuration, Environment.TickCount64);
+    }
 
     public void RememberPanelPosition(Vector2 position)
     {
@@ -212,7 +243,13 @@ public sealed partial class Plugin : IDalamudPlugin
         MaintainGearsetReferences();
         TickLoadouts();
         var rows = mainPanel.BuildNavigationRows();
-        Controller.Update(rows, PlayerState.IsLoaded && rows.Count > 0);
+        var available = CurrentCharacterReady && rows.Count > 0;
+        if (!available)
+            panel.Close();
+        else
+            panel.Update(Environment.TickCount64, panel.NeedsConfirmation ? Gearsets.GetCurrentGearset() : null,
+                panel.NeedsConfirmation ? PlayerState.ClassJob.RowId : 0);
+        Controller.Update(rows, available);
         if (configurationDirty && DateTime.UtcNow >= saveConfigurationAfterUtc)
             SaveConfiguration();
     }
@@ -230,16 +267,7 @@ public sealed partial class Plugin : IDalamudPlugin
             SaveConfiguration();
     }
 
-    private void ToggleBars()
-    {
-        if (Controller.IsActive)
-        {
-            Controller.Deactivate();
-            return;
-        }
-
-        ManualPanelOpen = !ManualPanelOpen;
-    }
+    private void ToggleBars() => SetManualPanelOpen(!PanelVisible);
 
     private void OpenSettings() => settingsWindow.OpenAndExpand();
 
@@ -251,8 +279,7 @@ public sealed partial class Plugin : IDalamudPlugin
                 SetManualPanelOpen(true);
                 break;
             case "hide":
-                ManualPanelOpen = false;
-                Controller.Deactivate();
+                SetManualPanelOpen(false);
                 break;
             case "lock":
                 Configuration.Locked = true;
