@@ -6,7 +6,17 @@ In **Dalamud Settings → Experimental → Custom Plugin Repositories**, add `ht
 
 To rebuild an installed version, open the [release tags](https://github.com/MarshalTitan/ClassySentinel/tags) and check out `v` followed by the four-part version shown in Dalamud. Use the dependency files and [validation workflow](.github/workflows/build.yml) from that tag.
 
-## Gear set manager · 0.8.8.0
+## Floating job button and swap delays
+
+1. Open `/csentinel config` and select **Controls**. In Classic, scroll to **Mouse and keyboard**.
+2. Enable **Show floating job button**. The button first appears on the left, halfway down the game window. Drag it into place and enable **Lock button position**. Adjust **Floating button size** from 18 to 72 px. **Reset button position** returns the button to its starting point.
+3. Click the button to open the panel. Click a tile to equip that exact gear set, or click the button again to close. With no visible sets, the button opens gear-set settings. The button shows the current job icon, with a small grid while the icon is unavailable.
+4. Under **Close panel after a swap**, choose **Immediately** or any delay from **0.5 to 5.0 seconds** in 0.5-second steps. Set each input method separately. The defaults are 0.5 seconds for mouse and keyboard and immediate for controller. A blocked change leaves the selector available to retry. A new selection or reopening cancels the previous timer.
+5. Adjust **Appearance → Panel** independently. Job tiles range from 20 to 64 px and the panel scales from 0.40× to 1.60×. Below 0.60× the launcher also removes extra spacing around headers and separators. Turn off **Show category headers** for an even smaller grid.
+
+The button is optional and starts off. Its lock only affects dragging. A panel opened from the button accepts clicks even if a locked panel normally uses click-through. The panel and button keep separate positions locally. Hub backups include button visibility, lock, size and both delays.
+
+## Gear set manager
 
 Open **Gear sets** for favourites, recent jobs, role filters, personal categories and notes. Right-click a launcher tile to toggle a favourite. Each saved association matches the character, slot, job and gear-set name. A renamed set must be associated again. Missing-item warnings come from the game's gear-set flags. Minimum condition is sampled from currently equipped items only. An absent warning cannot guarantee that an equip will succeed.
 
@@ -26,7 +36,7 @@ FFXIV gear sets into a polished, temporary job-switching launcher.
 
 New installations use Modern 3 Obsidian. Existing users keep their saved window theme. Open settings and select **Appearance** to switch themes, adjust text size or collapse the sidebar to icons. In Classic, the theme selector is at the top of settings.
 
-The General page provides launcher access, controller instructions and shortcuts to panel and gear-set settings. The compact launcher follows the selected theme. Panel scale remains independent of the settings window.
+The General page provides launcher access and a shortcut to Controls. The compact launcher follows the selected theme. Panel scale remains independent of the settings window.
 
 ## MVP features
 
@@ -35,8 +45,8 @@ The General page provides launcher access, controller instructions and shortcuts
   Jobs support for Blue Mage, Beastmaster, and future limited jobs.
 - Loads native job icons from FFXIV assets at runtime. No Square Enix job art is
   included in this repository or package.
-- The panel stays completely hidden during normal gameplay. R3 opens a temporary
-  selector; Cross equips the highlighted set and immediately closes it.
+- R3 opens a temporary selector. Cross equips the highlighted set by default.
+  The optional floating button remains available when the selector closes.
 - Every tile represents one exact FFXIV gear set, so multiple sets for the same
   job can appear and be navigated independently.
 - One default set per job is discovered automatically. Additional sets are
@@ -50,11 +60,11 @@ The General page provides launcher access, controller instructions and shortcuts
 - Duplicate job icons receive a small gear-set number badge, while the tooltip
   shows the full FFXIV gear-set name, number, and item level.
 - R3 selection supports D-pad navigation, a separate cyan selection indicator,
-  one exact equip request, and immediate exit.
+  one exact equip request per press, and immediate release of input on acceptance.
 - While R3 selection is active, Classy Sentinel captures only D-pad directions,
   Cross, R3, and Circle at FFXIV's gamepad poll boundary. Those presses do not
   reach targeting, hotbars, menus, or the virtual mouse; all unrelated buttons
-  remain untouched and normal input resumes as soon as the selector closes.
+  remain untouched. Normal input resumes while the confirmed swap is displayed.
 - Controller selection draws the highlighted FFXIV gear-set name directly beside
   its tile without moving the mouse cursor or simulating mouse hover.
 - Subtle data-driven role hues distinguish tanks (blue), healers (green), melee
@@ -86,7 +96,7 @@ mouse cursor. The controls below are captured only while the selector is active.
 
 - R3: open or cancel selection
 - D-pad: move through the visible grid
-- X / Cross: equip the exact selected gear set, then hide the launcher
+- X / Cross: equip the exact selected gear set and start the chosen delay on confirmation
 - Circle: cancel selection
 
 ## Building
@@ -104,9 +114,17 @@ dotnet run --project tests/ClassySentinel.PositionTests/ClassySentinel.PositionT
 ./.github/scripts/Verify-SentinelCore.ps1
 dotnet restore ClassySentinel.csproj --locked-mode
 dotnet build ClassySentinel.csproj -c Release --no-restore
+dotnet run --project tests/ClassySentinel.UiTests/ClassySentinel.UiTests.csproj -c Release
 ```
 
 The packaged plugin is written to `bin/Release/ClassySentinel/latest.zip`.
+
+## In-game checks for the launcher
+
+- Place and lock the new button near an edge, reload the plugin and change screen resolution. Check that the button and the panel retain separate positions.
+- Check selection by mouse, right-click menu and R3 with two sets for the same job. Test a blocked swap, a second swap during the delay and reopening before the previous deadline.
+- Hold confirm during an accepted change. Check that it equips once, that newly pressed D-pad inputs return to gameplay and that the panel hides on the configured delay. Check the swapped confirm mapping as well.
+- Check the minimum tile size and scale with category headers on and off, then switch themes. Verify that the active job and duplicate set numbers are distinguishable.
 
 ## Project boundaries
 

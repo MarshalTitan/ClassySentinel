@@ -1,0 +1,4 @@
+{
+  "version": "0.8.9.0",
+  "reason": "Add a movable floating job button, smaller panel and tile sizes, and separate mouse and controller delays after confirmed gear-set changes."
+}

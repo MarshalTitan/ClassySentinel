@@ -1,25 +1,7 @@
-# Classy Sentinel 0.8.8.1
+# Classy Sentinel 0.8.9.0
 
-Choose **Prism / Liquid Crystal** in the window theme picker or apply it across plugins from Sentinel Hub. The blue-violet glass, bright text and cyan controls match the default Sentinel Prism finish. Your current appearance stays selected until you change it.
+- Open **/csentinel config → Controls** and enable **Show floating job button**. Click your current job icon to open or close the panel. Drag the icon to place it, then lock its position. The button has its own 18–72 px size setting.
+- Set one close delay for mouse and keyboard and another for controller. Choose **Immediately** or **0.5 to 5.0 seconds** in half-second steps. The timer starts when the game shows the selected gear set and job. The controller returns to gameplay as soon as the request is accepted.
+- **Appearance** now goes down to **20 px** for job tiles and **0.40×** for the panel. Compact spacing and scaled gear-set numbers help the panel fit into smaller layouts.
 
-# Classy Sentinel 0.8.7.2
-
-Sentinel Hub can now show your current job and gear set count. Gear set names stay private. Your controller, launcher options and saved gear sets are unchanged.
-
----
-
-# Classy Sentinel 0.8.7.1
-
-The Dalamud installer and the packaged plugin now use the same Obsidian shield icon. This update preserves your settings and existing plugin behavior.
-
----
-
-# Classy Sentinel 0.8.7.0
-
-New installations start in Modern 3 Obsidian. Existing users keep their theme, gear sets, visibility choices and launcher position. Switch between Classic, Modern 2 and Obsidian from Appearance or the Classic theme selector.
-
-The General page includes quick launcher controls, controller instructions and shortcuts to Appearance and Gear sets. In Obsidian, adjust text size, sidebar labels and reduced motion on Appearance.
-
-The compact launcher uses graphite tiles and emerald highlights. Job groups retain their role cues. Panel scale, lock, click-through, controller capture and exact gear-set selection remain independent.
-
-This version uses SentinelCore 0.5.1.1 and works without Sentinel Hub.
+The floating button starts off. The mouse delay starts at half a second and the controller keeps immediate closing. In Classic, look for the same controls in the main settings window.
