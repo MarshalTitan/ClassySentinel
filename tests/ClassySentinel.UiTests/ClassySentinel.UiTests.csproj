@@ -14,6 +14,7 @@
     <Compile Include="../../LauncherButton.cs" Link="LauncherButton.cs" />
     <Compile Include="../../LauncherOptions.cs" Link="LauncherOptions.cs" />
     <Compile Include="../../LauncherPlacement.cs" Link="LauncherPlacement.cs" />
+    <Compile Include="../../PanelHeader.cs" Link="PanelHeader.cs" />
     <Compile Include="../../PanelPositionPolicy.cs" Link="PanelPositionPolicy.cs" />
     <Reference Include="ClassySentinel" HintPath="$(PluginOutput)ClassySentinel.dll" Private="true" />
     <Reference Include="SentinelCore" HintPath="$(PluginOutput)SentinelCore.dll" Private="true" />

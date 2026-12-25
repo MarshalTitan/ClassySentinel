@@ -115,6 +115,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
         if (expandOnNextDraw)
         {
             ImGui.SetNextWindowCollapsed(false, ImGuiCond.Always);
+            ImGui.SetNextWindowFocus();
             expandOnNextDraw = false;
         }
 

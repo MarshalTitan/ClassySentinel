@@ -80,6 +80,7 @@ unsafe
             cases++;
         }
         Console.WriteLine($"PASS: {cases} themed ImGui button, input and hit region cases");
+        HeaderTests.Run();
     }
     finally { ImGui.DestroyContext(context); }
 }

@@ -181,12 +181,8 @@ public sealed class UnifiedPanelWindow : Window
 
     private void DrawPanelHeader()
     {
-        ImGui.TextColored(ThemeHeader, "CLASSY SENTINEL");
-        if (plugin.Controller.IsActive)
-        {
-            ImGui.SameLine();
-            ImGui.TextColored(ThemeController, Compact ? "R3" : "R3 SELECT");
-        }
+        if (PanelHeader.Draw(plugin.Controller.IsActive, Compact, ImGuiHelpers.GlobalScale, ThemeHeader, ThemeController))
+            plugin.OpenPanelSettings();
 
         ImGui.Separator();
         if (!Compact) ImGui.Spacing();

@@ -269,6 +269,14 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void ToggleBars() => SetManualPanelOpen(!PanelVisible);
 
+    internal void OpenPanelSettings()
+    {
+        // Leave the panel visible for live adjustments and release R3 capture.
+        if (Controller.IsActive)
+            SetManualPanelOpen(true);
+        OpenSettings();
+    }
+
     private void OpenSettings() => settingsWindow.OpenAndExpand();
 
     private void OnCommand(string command, string arguments)
