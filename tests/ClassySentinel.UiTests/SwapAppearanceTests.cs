@@ -79,10 +79,13 @@ internal static class SwapAppearanceTests
                     ImGui.PushID("Classy.SwapAppearance.v1");
                     ImGui.GetStateStorage().SetInt(ImGui.GetID("Class Swap style and spacing"), 1);
                     ImGui.PopID();
-                    using (var publication = EmbeddedTheme.Publish(percent == 25 ? 1 : 2))
+                    // The active Hub preset overrides the local Modern 2 preference.
+                    using (var publication = EmbeddedTheme.Publish(1))
+                    using (Appearance.Preview(ThemeSpec.BuiltIns[theme.Kind == SentinelThemeKind.Modern ? 2 : 1]))
                     using (var host = EmbeddedTheme.Inherit())
                     {
-                        Check(host.Present && ObsidianStyle.Active == (percent != 25), "Wrong host style");
+                        Check(host.Present && host.Layout == Math.Min(2,(int)theme.Kind) &&
+                            ObsidianStyle.Active == (host.Layout == 2) && Appearance.Current == theme, "Wrong host style");
                         Check(!SwapAppearance.DrawEditor(c), "Idle editor requested a save");
                     }
                     ImGui.End();
