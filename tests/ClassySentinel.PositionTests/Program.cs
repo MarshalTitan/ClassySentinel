@@ -4,6 +4,7 @@ using ClassySentinel;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Class Swap appearance preserves old defaults and round-trips all percentages through reload and Hub", SwapOptionsTests.Run),
     ("Floating button stays in bounds and separates clicks from drags", LauncherPlacementTests.Run),
     ("Both inputs close only after exact confirmation at all eleven delay settings", TestDelays),
     ("Retries, cancellation, timeouts and reopened panels invalidate old deadlines", TestSessions),

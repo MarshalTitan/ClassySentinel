@@ -54,18 +54,24 @@ public sealed class GearBook
 // positions, live timer, loadouts and character details never leave the client.
 public sealed record PanelOptions(float ButtonSize, float PanelScale, int ButtonsPerRow, bool Headers,
     bool Wrap, bool Swap, int Start, bool? ShowButton = null, bool? LockButton = null,
-    int? LauncherSize = null, int? MouseDelay = null, int? ControllerDelay = null)
+    int? LauncherSize = null, int? MouseDelay = null, int? ControllerDelay = null,
+    int? SwapBackgroundOpacity = null, bool? SwapBorder = null, bool? SwapShadow = null,
+    bool? SwapHoverOnly = null, bool? SwapTintEnabled = null, int? SwapTintRgb = null,
+    int? SwapRounding = null, int? SwapSpacing = null)
 {
     private static readonly JsonSerializerOptions Format = new()
     {
         RespectRequiredConstructorParameters = true,
+        AllowDuplicateProperties = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
     public static string Export(Configuration c) => JsonSerializer.Serialize(
         new PanelOptions(c.ButtonSize, c.PanelScale, c.ButtonsPerRow, c.ShowCategoryHeaders,
             c.WrapSelector, c.SwapConfirm, c.SelectorStart, c.ShowLauncherButton, c.LauncherLocked,
-            c.LauncherSize, c.MouseDelaySteps, c.ControllerDelaySteps));
+            c.LauncherSize, c.MouseDelaySteps, c.ControllerDelaySteps, c.SwapBackgroundOpacity,
+            c.SwapBorder, c.SwapShadow, c.SwapHoverOnly, c.SwapTintEnabled, c.SwapTintRgb,
+            c.SwapRounding, c.SwapSpacing));
 
     public static bool Restore(Configuration c, string json, bool apply)
     {
@@ -79,7 +85,11 @@ public sealed record PanelOptions(float ButtonSize, float PanelScale, int Button
                     ButtonsPerRow: >= 1 and <= 16, Start: >= 0 and <= 11,
                     LauncherSize: null or (>= LauncherOptions.MinButtonSize and <= LauncherOptions.MaxButtonSize),
                     MouseDelay: null or (>= 0 and <= LauncherOptions.MaxDelaySteps),
-                    ControllerDelay: null or (>= 0 and <= LauncherOptions.MaxDelaySteps)
+                    ControllerDelay: null or (>= 0 and <= LauncherOptions.MaxDelaySteps),
+                    SwapBackgroundOpacity: null or (>= -1 and <= 100),
+                    SwapTintRgb: null or (>= 0 and <= 0xffffff),
+                    SwapRounding: null or (>= -1 and <= 32),
+                    SwapSpacing: null or (>= -1 and <= 24)
                 })
                 return false;
 
@@ -97,6 +107,14 @@ public sealed record PanelOptions(float ButtonSize, float PanelScale, int Button
                 c.LauncherSize = options.LauncherSize ?? c.LauncherSize;
                 c.MouseDelaySteps = options.MouseDelay ?? c.MouseDelaySteps;
                 c.ControllerDelaySteps = options.ControllerDelay ?? c.ControllerDelaySteps;
+                c.SwapBackgroundOpacity = options.SwapBackgroundOpacity ?? c.SwapBackgroundOpacity;
+                c.SwapBorder = options.SwapBorder ?? c.SwapBorder;
+                c.SwapShadow = options.SwapShadow ?? c.SwapShadow;
+                c.SwapHoverOnly = options.SwapHoverOnly ?? c.SwapHoverOnly;
+                c.SwapTintEnabled = options.SwapTintEnabled ?? c.SwapTintEnabled;
+                c.SwapTintRgb = options.SwapTintRgb ?? c.SwapTintRgb;
+                c.SwapRounding = options.SwapRounding ?? c.SwapRounding;
+                c.SwapSpacing = options.SwapSpacing ?? c.SwapSpacing;
             }
             return true;
         }

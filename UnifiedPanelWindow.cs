@@ -44,6 +44,9 @@ public sealed class UnifiedPanelWindow : Window
                 | ImGuiWindowFlags.NoSavedSettings
                 | ImGuiWindowFlags.NoDocking;
 
+        if (SwapAppearance.CustomBackdrop(plugin.Configuration))
+            Flags |= ImGuiWindowFlags.NoBackground;
+
         if (plugin.Configuration.Locked)
             Flags |= ImGuiWindowFlags.NoMove;
         if (plugin.Configuration.Locked && plugin.Configuration.ClickThroughWhenLocked && !plugin.MouseLauncherOpen)
@@ -86,6 +89,8 @@ public sealed class UnifiedPanelWindow : Window
         if (!IsObsidian || legacyFontScale)
             ImGui.SetWindowFontScale(IsObsidian ? 1f : MathF.Max(0.6f, PanelScale));
         legacyFontScale = !IsObsidian;
+        if (SwapAppearance.CustomBackdrop(plugin.Configuration))
+            SwapAppearance.DrawPanel(plugin.Configuration, GetScale());
         DrawPanelHeader();
 
         var firstCategory = true;
@@ -109,6 +114,9 @@ public sealed class UnifiedPanelWindow : Window
                 if (!Compact) ImGui.Spacing();
             }
 
+            var spacing = plugin.Configuration.SwapSpacing;
+            if (spacing >= 0)
+                ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(spacing * GetScale()));
             for (var index = 0; index < gearsets.Count; index++)
             {
                 var gearset = gearsets[index];
@@ -120,6 +128,8 @@ public sealed class UnifiedPanelWindow : Window
                     ImGui.SameLine();
             }
 
+            if (spacing >= 0)
+                ImGui.PopStyleVar();
             firstCategory = false;
         }
 

@@ -61,6 +61,7 @@ public sealed partial class Plugin : IDalamudPlugin
         Framework.Update += OnFrameworkUpdate;
 
         RegisterLoadouts();
+        RegisterSwapAppearance();
         Gearsets.ForceRefresh();
         MaintainGearsetReferences();
         try
@@ -109,6 +110,7 @@ public sealed partial class Plugin : IDalamudPlugin
         try { releaseSummary?.Invoke(); }
         catch { Log.Warning("Optional Hub summary cleanup failed."); }
         releaseSummary = null;
+        UnregisterSwapAppearance();
         planning?.Dispose();
         Controller.Dispose();
         Framework.Update -= OnFrameworkUpdate;
@@ -231,7 +233,7 @@ public sealed partial class Plugin : IDalamudPlugin
         configurationDirty = false;
     }
 
-    private void MarkConfigurationDirty()
+    internal void MarkConfigurationDirty()
     {
         configurationDirty = true;
         saveConfigurationAfterUtc = DateTime.UtcNow.AddSeconds(1);

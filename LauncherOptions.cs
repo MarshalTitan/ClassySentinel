@@ -20,6 +20,10 @@ internal static class LauncherOptions
 
     public static void Normalize(Configuration c)
     {
+        if (c.SwapBackgroundOpacity is < -1 or > 100) c.SwapBackgroundOpacity = -1;
+        if (c.SwapRounding is < -1 or > 32) c.SwapRounding = -1;
+        if (c.SwapSpacing is < -1 or > 24) c.SwapSpacing = -1;
+        if (c.SwapTintRgb is < 0 or > 0xffffff) c.SwapTintRgb = 0x141618;
         c.LauncherSize = ButtonSize(c.LauncherSize);
         c.ButtonSize = TileSize(c.ButtonSize);
         c.PanelScale = PanelScale(c.PanelScale);

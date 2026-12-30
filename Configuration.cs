@@ -52,6 +52,17 @@ public sealed partial class Configuration : IPluginConfiguration
 
     public float ButtonSize { get; set; } = 40f;
 
+    // A value of -1 follows the exact active theme, including fractional alpha.
+    // Missing fields in older configurations leave their original panel untouched.
+    public int SwapBackgroundOpacity { get; set; } = -1;
+    public bool SwapBorder { get; set; } = true;
+    public bool SwapShadow { get; set; }
+    public bool SwapHoverOnly { get; set; }
+    public bool SwapTintEnabled { get; set; }
+    public int SwapTintRgb { get; set; } = 0x141618;
+    public int SwapRounding { get; set; } = -1;
+    public int SwapSpacing { get; set; } = -1;
+
     public float PanelScale { get; set; } = 1f;
 
     public int ButtonsPerRow { get; set; } = 8;

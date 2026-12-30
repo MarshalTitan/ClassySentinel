@@ -57,7 +57,6 @@ public sealed partial class SettingsWindow : Window, IDisposable
     private SentinelWindowOpacity.ForegroundScope classicOpacity;
     private SentinelWindowOpacity Opacity => new(plugin.Configuration.WindowOpacity, value => plugin.Configuration.WindowOpacity = value, plugin.SaveConfiguration);
     private readonly Action drawModernLauncherControl;
-    private readonly Action drawModernButtonSizeControl;
     private readonly Action drawModernPanelScaleControl;
     private readonly Action drawModernButtonsPerRowControl;
     private readonly Action drawModernResetPositionControl;
@@ -89,7 +88,6 @@ public sealed partial class SettingsWindow : Window, IDisposable
         var crest = new SentinelPluginCrest(Plugin.TextureProvider, pluginDirectory is null ? string.Empty : Path.Combine(pluginDirectory, "assets", "icon.png"));
         drawModernPluginIcon = context => crest.Draw(context, DrawModernPluginIcon);
         drawModernLauncherControl = DrawModernLauncherControl;
-        drawModernButtonSizeControl = DrawModernButtonSizeControl;
         drawModernPanelScaleControl = DrawModernPanelScaleControl;
         drawModernButtonsPerRowControl = DrawModernButtonsPerRowControl;
         drawModernResetPositionControl = DrawModernResetPositionControl;
@@ -449,6 +447,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
             return;
         }
 
+        DrawSwapAppearance(modern);
         DrawSection("Panel", modern);
 
         var locked = plugin.Configuration.Locked;
@@ -471,13 +470,6 @@ public sealed partial class SettingsWindow : Window, IDisposable
         if (DrawBoolean("headers", "Show category headers", ref headers, modern))
         {
             plugin.Configuration.ShowCategoryHeaders = headers;
-            changed = true;
-        }
-
-        var buttonSize = plugin.Configuration.ButtonSize;
-        if (ImGui.SliderFloat("Button size", ref buttonSize, LauncherOptions.MinTileSize, LauncherOptions.MaxTileSize, "%.0f px", ImGuiSliderFlags.AlwaysClamp))
-        {
-            plugin.Configuration.ButtonSize = LauncherOptions.TileSize(buttonSize);
             changed = true;
         }
 
@@ -529,6 +521,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
             }
         }
 
+        DrawSwapAppearance(true);
         SentinelModernUi.SectionHeader("Panel");
 
         var locked = plugin.Configuration.Locked;
@@ -559,12 +552,6 @@ public sealed partial class SettingsWindow : Window, IDisposable
         }
 
         SentinelModernSettingsRow.Draw(
-            "ClassySentinel.ButtonSize",
-            "Button size",
-            "Adjust each job tile without changing the launcher workflow.",
-            drawModernButtonSizeControl,
-            scale: scale);
-        SentinelModernSettingsRow.Draw(
             "ClassySentinel.PanelScale",
             "Panel scale",
             "Scale the compact launcher independently of the game UI.",
@@ -584,14 +571,11 @@ public sealed partial class SettingsWindow : Window, IDisposable
             scale: scale);
     }
 
-    private void DrawModernButtonSizeControl()
+    private void DrawSwapAppearance(bool modern)
     {
-        var buttonSize = plugin.Configuration.ButtonSize;
-        if (!ImGui.SliderFloat("##ButtonSize", ref buttonSize, LauncherOptions.MinTileSize, LauncherOptions.MaxTileSize, "%.0f px", ImGuiSliderFlags.AlwaysClamp))
-            return;
-
-        plugin.Configuration.ButtonSize = LauncherOptions.TileSize(buttonSize);
-        modernChanged = true;
+        DrawSection("Class Swap", modern);
+        if (SwapAppearance.DrawEditor(plugin.Configuration))
+            plugin.MarkConfigurationDirty();
     }
 
     private void DrawModernPanelScaleControl()
