@@ -1,0 +1,4 @@
+{
+  "version": "0.8.10.1",
+  "reason": "Class Swap settings now follow the host theme inside Hub. The launcher preview still shows its own configured background."
+}

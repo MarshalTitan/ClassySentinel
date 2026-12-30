@@ -29,6 +29,7 @@ public sealed partial class Plugin
         drawingSwapAppearance = true;
         try
         {
+            using var hostTheme = SentinelCore.UI.EmbeddedTheme.Inherit();
             if (SwapAppearance.DrawEditor(Configuration))
                 MarkConfigurationDirty();
             return "ok";

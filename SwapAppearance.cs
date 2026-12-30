@@ -70,9 +70,9 @@ internal static class SwapAppearance
     // Calculate the launcher theme independently of the host window's opacity.
     private static Vector4 PanelColour(Configuration c)
     {
-        var theme = Appearance.Resolve(c.Theme);
-        if (Appearance.Styled)
-            return Colour((int)Appearance.Current.Background);
+        var theme = Appearance.OwnerLayout(c.Theme);
+        if (Appearance.OwnerStyled)
+            return Colour((int)Appearance.OwnerCurrent.Background);
         return theme switch
         {
             (int)SentinelThemeKind.Obsidian => Colour(0x141618),
@@ -153,7 +153,7 @@ internal static class SwapAppearance
         finally { ImGui.PopID(); }
     }
 
-    private static bool Toggle(string label, bool value) => ImGui.Checkbox(label, ref value);
+    private static bool Toggle(string label, bool value) => ObsidianStyle.Checkbox(label, ref value);
 
     private static bool Dimension(string label, ref int value, int max)
     {

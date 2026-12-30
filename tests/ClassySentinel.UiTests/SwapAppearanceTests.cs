@@ -79,7 +79,12 @@ internal static class SwapAppearanceTests
                     ImGui.PushID("Classy.SwapAppearance.v1");
                     ImGui.GetStateStorage().SetInt(ImGui.GetID("Class Swap style and spacing"), 1);
                     ImGui.PopID();
-                    Check(!SwapAppearance.DrawEditor(c), "Idle editor requested a save");
+                    using (var publication = EmbeddedTheme.Publish(percent == 25 ? 1 : 2))
+                    using (var host = EmbeddedTheme.Inherit())
+                    {
+                        Check(host.Present && ObsidianStyle.Active == (percent != 25), "Wrong host style");
+                        Check(!SwapAppearance.DrawEditor(c), "Idle editor requested a save");
+                    }
                     ImGui.End();
                     Check(PanelOptions.Export(c) == data && c.WindowOpacity == .35f,
                         "Editor wrote settings or inherited host opacity");

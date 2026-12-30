@@ -1,15 +1,15 @@
 param(
-    [string]$ExpectedCommit = 'f0ab8035dcf1f06128e30d036878b27062361aa3',
-    [string]$ExpectedTag = 'v0.12.0.1',
-    [string]$ExpectedPackageVersion = '0.12.0.1',
-    [string]$ExpectedUiPackageHash = '52def8cdc31f9e6e9ee876d44423faa0cf5975a54e4722bcd23fffbfe303c59a'
+    [string]$ExpectedCommit = '1b7aacefb6efcf696301beeaf52c243779736621',
+    [string]$ExpectedTag = 'v0.12.0.2',
+    [string]$ExpectedPackageVersion = '0.12.0.2',
+    [string]$ExpectedUiPackageHash = 'd555c5423981de64c287724c4b0d326377d6744bdae5af5c06cca931a7f04840'
 )
 
 $ErrorActionPreference = 'Stop'
 & (Join-Path $PSScriptRoot 'Prepare-NavigationCore.ps1')
 $expectedSource = ".packages/SentinelCore/$ExpectedTag"
-$expectedUiContentHash = 'dSps+wOGw5737zFtXCIKB48+dYrkLv8LtkYyKhWCI7GBHvsVBr7FwZT14579SPW4/t9BhYFoPi6SoXGto0GFAw=='
-$expectedCoreContentHash = 'FZNPpj+pe3V29xiFBHunfBbTfduC8GyHTgcjUvrZ3F7IpVDrLPbaVlvXXKfyctMlz1GbyWU73OlFsCdmF7XrWw=='
+$expectedUiContentHash = 'vFX6eWKDrq+yLFWUqKpvuR+0A+AixuHxrQ5P+rVrtRHtFPf+4VDqwUP1qDTOjU8PPUuQreQdJtKU3/TeM1sDEw=='
+$expectedCoreContentHash = 'dhimOFNTFTuXCOAB3m4WgJKwDmAcWYyP4ocx9Sb+cxWXD0rCyCnNc8SPfLQIrmDQ6dxyI44VKbL9mLcjUNBScA=='
 
 [xml]$nuget = Get-Content -LiteralPath 'NuGet.Config' -Raw
 $source = @($nuget.configuration.packageSources.add) |
@@ -35,11 +35,11 @@ if ($uiLock.requested -ne "[$ExpectedPackageVersion, $ExpectedPackageVersion]" `
     -or $uiLock.resolved -ne $ExpectedPackageVersion `
     -or $uiLock.dependencies.'MarshalTitan.SentinelCore' -ne $ExpectedPackageVersion `
     -or $uiLock.contentHash -ne $expectedUiContentHash) {
-    throw 'The Sentinel Core UI lock entry does not match the exact 0.12.0.1 package.'
+    throw 'The Sentinel Core UI lock entry does not match the exact 0.12.0.2 package.'
 }
 if ($coreLock.resolved -ne $ExpectedPackageVersion `
     -or $coreLock.contentHash -ne $expectedCoreContentHash) {
-    throw 'The transitive Sentinel Core lock entry does not match the exact 0.12.0.1 package.'
+    throw 'The transitive Sentinel Core lock entry does not match the exact 0.12.0.2 package.'
 }
 
 $vendoredPackagePath = Join-Path $expectedSource "MarshalTitan.SentinelCore.UI.$ExpectedPackageVersion.nupkg"
@@ -74,7 +74,7 @@ finally {
 
 $metadata = $nuspec.package.metadata
 if ([string]$metadata.id -ne 'MarshalTitan.SentinelCore.UI' `
-    -or [string]$metadata.version -notin @($ExpectedPackageVersion,'0.12.0.1') `
+    -or [string]$metadata.version -notin @($ExpectedPackageVersion,'0.12.0.2') `
     -or [string]$metadata.repository.commit -ne $ExpectedCommit `
     -or [string]$metadata.repository.branch -notin @('main', 'refs/heads/main', "refs/tags/$ExpectedTag")) {
     throw "The pinned UI package provenance does not match $ExpectedTag at $ExpectedCommit (observed branch: $($metadata.repository.branch), commit: $($metadata.repository.commit))."

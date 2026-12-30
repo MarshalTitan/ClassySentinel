@@ -150,3 +150,7 @@ its `repo.json` should only receive the `ClassySentinel` object for releases.
 
 The initial MVP implementation was created with substantial AI assistance and
 must be reviewed and tested in-game by a human maintainer before distribution.
+
+## 0.8.10.1 · Appearance
+
+Class Swap settings now follow the host theme inside Hub. The launcher preview still shows its own configured background.
